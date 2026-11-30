@@ -21,7 +21,7 @@ TTS 和字幕对齐使用两个虚拟环境，分别固定 Transformers 4.57.3�
 ## 从克隆到第一条视频
 
 ```bash
-git clone REPOSITORY_URL
+git clone https://github.com/BanxXiang/github-daily-video.git
 cd github-daily-video
 # Ubuntu / Debian；Python 3.12需已安装
 sudo apt install python3-venv ffmpeg curl

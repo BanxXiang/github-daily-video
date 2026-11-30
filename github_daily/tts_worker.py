@@ -7,7 +7,7 @@ import soundfile as sf
 import torch
 from qwen_tts import Qwen3TTSModel
 
-from .core import digest, load_config, local_path, save_json
+from .core import WorkflowError, digest, load_config, local_path, save_json
 from .editorial import segments, spoken_text
 
 
@@ -16,7 +16,7 @@ def main():
     directory = Path(sys.argv[1]).resolve()
     script_value = json.loads((directory / "script.json").read_text())
     lines = segments(script_value)
-    options = {"temperature": 0.6, "top_p": 0.9, "top_k": 20, "subtalker_temperature": 0.6, "subtalker_top_p": 0.9, "subtalker_top_k": 20, "max_new_tokens": 8192}
+    options = {"temperature": 0.6, "top_p": 0.9, "top_k": 20, "subtalker_temperature": 0.6, "subtalker_top_p": 0.9, "subtalker_top_k": 20, "max_new_tokens": 3600}
     identity = {key: config[key] for key in ("speaker", "voice_instruct", "tts_model", "tts_seed")}
     fingerprint = digest({"mode": "continuous", "lines": lines, **identity, **options})
     audio_dir = directory / "audio"
@@ -28,6 +28,9 @@ def main():
         torch.manual_seed(config["tts_seed"])
         print(f"整期连续配音：{len(lines)} 句，固定音色 {config['speaker']}", flush=True)
         waveforms, sample_rate = model.generate_custom_voice(text="\n".join(spoken_text(line["text"]) for line in lines), language="Chinese", speaker=config["speaker"], instruct=config["voice_instruct"], **options)
+        samples_per_code = model.model.speech_tokenizer.get_decode_upsample_rate()
+        if len(waveforms[0]) >= (options["max_new_tokens"] - 2) * samples_per_code:
+            raise WorkflowError("配音达到生成上限，未自然结束；请缩短稿件或语气指令后重试", "tts_failed")
         temporary = wav.with_suffix(".tmp.wav")
         sf.write(temporary, waveforms[0], sample_rate)
         temporary.replace(wav)
