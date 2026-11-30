@@ -12,7 +12,7 @@ from .core import WorkflowError, digest, executable, local_path, save_json
 from .music import compose
 
 FPS = 30
-STYLE_VERSION = 5
+STYLE_VERSION = 6
 WIDTH, HEIGHT = 1920, 1080
 H264 = ("-c:v", "libopenh264", "-b:v", "6M", "-maxrate", "8M", "-bufsize", "12M")
 
@@ -69,9 +69,9 @@ def wrap_subtitle(text, width=24):
     return "\n".join(lines)
 
 
-def srt(manifest):
+def srt(manifest, captions=None):
     blocks = []
-    for i, segment in enumerate(manifest):
+    for i, segment in enumerate(captions if captions is not None else manifest):
         blocks.append(f"{i+1}\n{timestamp(segment['speech_start'])} --> {timestamp(segment['speech_end'])}\n{wrap_subtitle(segment['text'])}\n")
     return "\n".join(blocks), math.ceil(manifest[-1]["end"] * FPS) / FPS
 
@@ -174,7 +174,9 @@ def filter_path(path):
 
 def render(config, run, directory, script_value, projects):
     manifest = json.loads((directory / "audio.json").read_text())
-    subtitle, duration = srt(manifest)
+    caption_file = directory / "captions.json"
+    captions = json.loads(caption_file.read_text()) if caption_file.exists() else None
+    subtitle, duration = srt(manifest, captions)
     (directory / "subtitles.srt").write_text(subtitle)
     card_counts = render_cards(config, run, directory, script_value, projects)
     ffmpeg = executable(config, config["ffmpeg"])
@@ -195,7 +197,7 @@ def render(config, run, directory, script_value, projects):
         if frames <= 0:
             raise WorkflowError("字幕边界无法形成有效视频帧，请检查对齐结果")
         seconds = frames / FPS
-        signature = digest({"style": STYLE_VERSION, "card": hashlib.sha256(image.read_bytes()).hexdigest(), "start": start_frame, "frames": frames, "encoding": h264(config)})
+        signature = digest({"style": STYLE_VERSION, "card": hashlib.sha256(image.read_bytes()).hexdigest(), "duration": duration, "start": start_frame, "frames": frames, "encoding": h264(config)})
         video = clip_dir / f"{signature}.mp4"
         if not video.exists():
             composition = f"[0:v]format=yuv420p,drawbox=x=76:y=1030:w=1768:h=3:color=0xd9dfd1:t=fill[base];color=c=0xf46b45:s=1768x4:r=30[bar];[base][bar]overlay=x='76-1768+1768*(t+{start_frame / FPS})/{duration}':y=1030:eval=frame,drawbox=x=0:y=1030:w=76:h=4:color=0xf3f1eb:t=fill[v]"

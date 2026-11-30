@@ -27,6 +27,27 @@ def sentence_manifest(speech, timestamps, word_counts):
     return [{**line, "file": speech["file"], "duration": boundaries[i + 1] - boundaries[i], "start": boundaries[i], "end": boundaries[i + 1], "speech_start": spans[i][0], "speech_end": spans[i][1], "sample_rate": speech["sample_rate"]} for i, line in enumerate(speech["segments"])]
 
 
+def caption_manifest(speech, timestamps, word_counts):
+    captions, offset = [], 0
+    for line, count in zip(speech["segments"], word_counts):
+        text = spoken_text(line["text"])
+        positions = [i for i, char in enumerate(text) if char.isalnum() or char == "'"]
+        words = timestamps[offset:offset + count]
+        if "".join(text[i] for i in positions).casefold() != "".join(word["text"] for word in words).casefold():
+            raise WorkflowError("字幕文字和对齐词序不匹配，请检查 align.log")
+        cursor, start, first, units = 0, 0, 0, 0.0
+        for i, word in enumerate(words):
+            cursor += len(word["text"])
+            end = positions[cursor] if cursor < len(positions) else len(text)
+            piece = text[positions[cursor - len(word["text"])]:end]
+            units += sum(0.55 if char.isascii() else 1 for char in piece)
+            if units >= 40 or (units >= 18 and any(char in piece for char in "，。；！？")) or i == len(words) - 1:
+                captions.append({"text": text[start:end].strip(), "speech_start": max(0, words[first]["start_time"]), "speech_end": min(speech["duration"], word["end_time"])})
+                start, first, units = end, i + 1, 0.0
+        offset += count
+    return captions
+
+
 def main():
     config = load_config()
     directory = Path(sys.argv[1]).resolve()
@@ -52,6 +73,7 @@ def main():
     save_json(directory / "word-timestamps.json", timestamps)
     manifest = sentence_manifest(speech, timestamps, counts)
     save_json(directory / "audio.json", manifest)
+    save_json(directory / "captions.json", caption_manifest(speech, timestamps, counts))
     print(f"已对齐 {len(manifest)} 句，{speech['duration']:.2f} 秒，保留整期连续音轨", flush=True)
 
 

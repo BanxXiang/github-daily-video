@@ -63,7 +63,7 @@ def produce(config, store, run, should_publish):
     projects = stage(config, store, run, "projects", {"version": EDITORIAL_VERSION, "candidates": candidates, **editorial_settings}, lambda: select(config, directory, candidates))
     script_inputs = {"version": EDITORIAL_VERSION, "projects": projects, "channel": config["channel"], **editorial_settings}
     script_value = stage(config, store, run, "script", script_inputs, lambda: script(config, directory, projects))
-    audio_settings = {"mode": "continuous", **{k: config[k] for k in ("speaker", "voice_instruct", "tts_model", "tts_seed", "aligner_model")}}
+    audio_settings = {"mode": "continuous", "captions": 2, **{k: config[k] for k in ("speaker", "voice_instruct", "tts_model", "tts_seed", "aligner_model")}}
     audio = stage(config, store, run, "audio", {"script": script_value, **audio_settings}, lambda: synthesize(config, directory))
     duration = audio[-1]["end"]
     if len(projects) == 3 and not 120 <= duration <= 240:
