@@ -1,0 +1,127 @@
+# GitHub Daily Video · 开源项目日报
+
+把 GitHub 项目做成有内容的 2～4 分钟中文视频：**DeepSeek 搜索 → GitHub 核实与 README → 总分总脚本 → 本地连续女声 → 字幕对齐 → 配乐与画面 → 可选 B站投稿**。
+
+![画面预览](assets/preview.png)
+
+每期三个项目。开场逐个预告用途，正文解释具体能力、输入输出和一个使用例子，结尾回顾并给出选择建议。Star 数注明采集日期，没有历史快照时不会编造日增长。不依赖项目演示、网页截图、安装资料或许可证整理。
+
+- **声音**：Qwen3-TTS Vivian 整期一次合成，固定音色和种子；语气明快、有适度起伏。Qwen3-ForcedAligner 根据实际语音对齐字幕。
+- **音乐**：内置原创轻电子器乐，人声出现时自动压低；支持替换自己的音乐文件或关闭。
+- **画面**：统一栏目排版；总览、逐项拆解、总结分别布局，展示功能和输入→处理→输出示意，含进度条及内嵌字幕。示意图不冒充真实操作演示。
+- **运行**：自动选择空闲 NVIDIA GPU，阶段缓存和任务恢复；可以每天北京时间19:00运行。
+- **发布**：默认关闭。开启后使用本机持久化浏览器会话投稿，支持二维码登录，遇到短信验证或页面变化会停止等待处理。
+
+## 环境
+
+Linux、Python 3.12、NVIDIA 驱动，以及带 `libx264`、`libass/subtitles` 的 FFmpeg。建议24GB显存，任务至少要求8GiB空闲显存；当前完整链路在 RTX4090 24GB 验证。`gpu_names` 默认接受3090/4090，其他显卡可在本机配置中指定。
+
+TTS 和字幕对齐使用两个虚拟环境，分别固定 Transformers 4.57.3（由 qwen-tts 约束）和5.22.2，避免版本冲突。模型进程依次运行并退出。**无需安装 ComfyUI**。
+
+## 从克隆到第一条视频
+
+```bash
+git clone REPOSITORY_URL
+cd github-daily-video
+# Ubuntu / Debian；Python 3.12需已安装
+sudo apt install python3-venv ffmpeg curl
+bash install_environment.sh
+# 如果 Playwright 提示缺少系统库：
+.venv/bin/python -m playwright install-deps chromium
+```
+
+安装器只在仓库下创建 `.venv`、`.aligner-venv`、浏览器和字体。默认 PyTorch CUDA13.0；其他兼容驱动可按 PyTorch 官方说明设置 `TORCH_INDEX_URL`。网络需要访问软件源、DeepSeek、GitHub及模型下载站；使用标准 `HTTPS_PROXY`/`HTTP_PROXY` 环境变量配置自己的网络。
+
+编辑安装器生成的 `.secrets.env`：
+
+```dotenv
+DEEPSEEK_API_KEY=你的DeepSeek密钥
+GITHUB_TOKEN=你的GitHub只读Token
+```
+
+GitHub Token 用于读取公开仓库并增加 API 配额，可选；不需要仓库写入权限。DeepSeek 账号需要支持搜索接口 `/v1/tools/search` 和对话接口。可在 `config.local.toml` 覆盖 `deepseek_url`、`deepseek_model`。
+
+```bash
+./run.sh download-model        # 显式下载TTS与字幕对齐模型，文件逐个校验SHA256
+./run.sh doctor                # 检查密钥是否配置、模型、字体、编码器、浏览器和GPU
+./run.sh sample --full         # 固定示例，实际合成与渲染；不调用DeepSeek、不投稿
+./run.sh run --no-publish      # 搜索并制作当期正式视频
+./run.sh status
+```
+
+`sample` 仍需要网络读取示例项目当前 Star 数、完整模型和空闲GPU。模型不会在日常配音过程中偷偷下载。
+
+结果保存在 `runs/任务编号/`：`video.mp4`（1920×1080/30fps/H.264/AAC）、`cover.png`、`script.json`、`narration.txt`、`projects.json`、`subtitles.srt` 和 `validation.json`。API 原始响应及执行日志也保留在该目录，便于检查信息来源。
+
+## 配置自己的栏目
+
+```bash
+cp config.local.toml.example config.local.toml
+```
+
+`config.toml` 是可提交的默认值；`config.local.toml` 只保存本机覆盖并被Git忽略。密钥保存在 `.secrets.env`，不放配置文件。命令始终相对当前仓库解析路径。
+
+```toml
+channel = "我的开源发现"
+gpu_names = ["RTX 3090"]
+music = true
+music_db = -9                 # 越小越轻；默认人声出现时还会自动压低
+# music_file = "assets/my-music.wav"  # 不填则生成原创器乐，可用自己的有权使用的音轨
+publish = false
+```
+
+`voice_instruct` 控制语气；保留同一 `speaker`，可以改成更轻松或更稳重的讲述。修改指令、稿件或声音参数会重新生成整期音频，不会拼接不同声音的句子。
+
+## B站登录与投稿
+
+```bash
+./run.sh login
+```
+
+打开终端打印的最新二维码文件，扫码并在手机确认。二维码仅在服务端确认过期后重建，已扫码时保持不变。会话和绑定账号只保存在本机 `data/browser`、`data/account.json`。
+
+先检查成片、标题、分区与封面，再手动投稿：
+
+```bash
+./run.sh publish daily-YYYY-MM-DD-v1
+./run.sh review daily-YYYY-MM-DD-v1
+```
+
+默认分区“人工智能”，声明“含AI生成内容”，会清理网站自动推荐的无关标签，并上传两种展示比例的封面。
+
+若B站要求短信或交互验证，运行 `./run.sh login --debug`。SSH 转发 `-L 9223:127.0.0.1:9223` 后，在本地Chrome的 `chrome://inspect` 配置 `localhost:9223`，进入远程页面选择待投稿视频并完成验证，再回终端按回车，随后 `resume`。不要把调试端口开放到公网。
+
+浏览器自动化依赖B站实际页面。已验证二维码、短信验证、视频与封面上传、全部表单填写；公开提交和长期无人值守运行仍需用自己的账号验证。验证码无法保证永远不出现。
+
+## 定时与恢复
+
+在本机配置中设置 `publish = true` 才启用自动发布，然后：
+
+```bash
+./run.sh schedule              # 预览cron行
+./run.sh schedule --install    # 安装当前用户cron，保留其他任务
+./run.sh resume daily-YYYY-MM-DD-v1
+```
+
+cron每小时调用`tick`，应用程序用`Asia/Shanghai`判断19点；其他时间恢复当天等待GPU、限流或中断的任务，并查询稿件审核状态。主机需开机并运行cron；日志为 `data/scheduler.log`。错过的旧日报不自动补发。
+
+`run`采集当天资料；`resume`保留原选题窗口和发布意图。同日重复运行复用任务，要做另一版可用 `run --version v2 --no-publish`。最近14天已介绍的项目默认去重，一天范围不足时扩大至一周。
+
+提交前持久化“提交中”状态，超时不直接再投。无法确认时先在创作中心核对：
+
+```bash
+./run.sh reconcile 任务编号 --bvid BV实际稿件号
+# 仅在确认创作中心没有该稿件后：
+./run.sh reconcile 任务编号 --confirmed-not-submitted
+./run.sh publish 任务编号
+```
+
+## 开发与验证
+
+```bash
+.venv/bin/python -m unittest discover -s tests -v
+```
+
+测试覆盖项目事实与选择边界、脚本结构、字幕时间轴、连续音频、二维码状态、GPU锁、缓存、投稿去重及真实FFmpeg混音渲染。成片集成测试不投稿，也不需要下载模型；需要安装浏览器、字体和FFmpeg。
+
+仓库不包含密钥、浏览器会话、模型、运行资料或机器专用配置。代码采用MIT许可证；各模型、字体及用户自备媒体保留其各自许可。

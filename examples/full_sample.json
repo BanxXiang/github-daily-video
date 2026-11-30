@@ -1,0 +1,141 @@
+{
+  "title": "GitHub AI 日报 · 固定示例（非当日排行）",
+  "description": "固定示例，用于验证配音、配乐和成片；不代表运行当天的选题。\n\n项目链接见对应仓库。",
+  "sections": [
+    {
+      "project": null,
+      "heading": "本期总览",
+      "points": [
+        "open-code-review：读Git diff做行级代码审查",
+        "firecrawl：把网页抓成干净markdown喂给Agent",
+        "last30days-skill：跨平台汇总近30天动态简报"
+      ],
+      "sentences": [
+        "今天聊三个项目：阿里开源的行级代码审查流水线、把网页转成干净文本的Firecrawl，以及一条命令汇总跨平台近况的技能。",
+        "它们分别管提交前审查、给Agent喂网页、会前快速摸清一个人或一个话题。"
+      ]
+    },
+    {
+      "project": "alibaba/open-code-review",
+      "heading": "行级AI代码审查",
+      "points": [
+        "高频CR团队，通用Agent易跳文件漂移",
+        "读Git diff按规则分文件送子Agent并校正行号",
+        "多语言properties加入同一审查单元",
+        "变更集大、要行级定位时优先考虑"
+      ],
+      "sentences": [
+        "这是阿里开源、面向高频CR团队的工具，解决变更集一变大、通用Agent就跳文件和行号漂移的问题。",
+        "它读取Git diff，按文件特征匹配NPE、线程安全、XSS等内置规则，再由确定性工程负责选文件和打包，独立的定位与反思模块校正行号。",
+        "比如你想审查一个改动两份多语言properties文件和一段上传逻辑的PR，它会把两份资源文件并进同一审查单元，并对上传路径给出越权与文件校验的行级意见。",
+        "如果你的仓库是私有代码、想把CR前置到提交环节，又经常被行号失准困扰，它比通用Agent更稳。"
+      ]
+    },
+    {
+      "project": "firecrawl/firecrawl",
+      "heading": "网页转干净文本",
+      "points": [
+        "让Agent读真实网页，免自建抓取栈",
+        "本机渲染JS页面，可只留正文输出结构",
+        "爬文档站每页一份markdown再交给Agent",
+        "要让Agent上网查资料时用它"
+      ],
+      "sentences": [
+        "Firecrawl面向要让Agent读取真实网页的开发者，解决的是一堆动态页面读不出正文、又不想自建抓取栈的麻烦。",
+        "它在本机用Chromium渲染JS页面，只保留正文输出干净markdown，还能本地解析PDF与Office文档，map则一次列出站点全部URL。",
+        "比如你想把文档站批下来，设置条数上限和输出目录爬取，每页得到一份markdown，再让接入MCP的Agent调用读取某篇页面并总结。",
+        "做RAG、数据采集或让Agent上网查资料，需要稳定的网页转文本，它是顺手的一选择。"
+      ]
+    },
+    {
+      "project": "mvanhorn/last30days-skill",
+      "heading": "跨平台近况简报",
+      "points": [
+        "会前选题前快速摸清人/公司/话题",
+        "并行搜多个平台，按互动量排序去重",
+        "汇总观点、原话与赔率，附出处",
+        "要带民意权重的近况而非精选时用它"
+      ],
+      "sentences": [
+        "这是给要快速摸清某人或某话题近况的人准备的技能，解决的是平台太多、近30天动态散落各处难汇总。",
+        "它并行检索Reddit、X、YouTube、HN等平台的帖子与转录，按点赞、投票、播放等真实互动量评分，由Agent裁判剔除噪声并交叉引用。",
+        "比如你想在会面前查某位创业者，它会汇总其本月在X的观点、Reddit讨论与GitHub合并记录，并标出公司招聘页的反常信号。",
+        "销售、投资、招聘做尽调或追热点时，要跨平台有民意权重的近况，可以用它。"
+      ]
+    },
+    {
+      "project": null,
+      "heading": "今天怎么选",
+      "points": [
+        "有私有仓库、要行级定位→open-code-review",
+        "要让Agent稳定读网页→firecrawl",
+        "会前尽调、追热点→last30days-skill"
+      ],
+      "sentences": [
+        "复盘一下：open-code-review适合有私有代码仓库、要把CR前置到提交环节并要行级定位的团队。",
+        "Firecrawl适合要让Agent稳定读取真实网页的RAG与采集场景，last30days-skill适合会前尽调和选题前摸底。",
+        "按你的任务挑一个先用，我们下期见。"
+      ]
+    }
+  ],
+  "tags": [
+    "GitHub",
+    "开源",
+    "AI",
+    "效率工具",
+    "开发工具"
+  ],
+  "projects": [
+    {
+      "name": "alibaba/open-code-review",
+      "summary": "面向需要高频 CR 的研发团队：配置模型端点后读 Git diff 做逐行级 AI 代码审查，内置多语言规则集。",
+      "features": [
+        "输入 Git diff 或整个文件，按文件特征匹配 NPE、线程安全、XSS、SQL 注入等内置规则",
+        "工程流水线与 LLM Agent 分工：确定性逻辑选文件、打包相关文件、独立定位与反思模块校正行号",
+        "产出带行级位置的复核意见；另可装成 Agent Skill 用宿主模型走委托模式，无需单独 API Key"
+      ],
+      "workflow": [
+        "对目标仓库执行 review，读取变更集或 scan 指定文件目录",
+        "确定性工程先筛文件并按规则模板分发给子 Agent，Agent 读全文、搜代码库后分析",
+        "输出结构化审查报告与行级评论，可接入 CI 或回填 PR"
+      ],
+      "example": "对一次改动两份多语言 properties 文件和一段上传逻辑的 PR 执行 ocr review，预期把两份资源文件并入同一审查单元，并针对上传路径给出越权与文件校验的行级意见。",
+      "audience": "有私有代码仓库、希望把 CR 前置到提交环节的研发与平台工程团队",
+      "takeaway": "当变更集变大、通用 Agent 容易跳文件和定位漂移时，值得换成这套带硬约束的审查流水线。"
+    },
+    {
+      "name": "firecrawl/firecrawl",
+      "summary": "面向要让 Agent 读取真实网页的开发者：本机一条命令即可 scrape/crawl/map 站点并输出干净 markdown，也可接云端与 MCP。",
+      "features": [
+        "输入 URL 或站点，本机 Chromium 渲染 JS 页面并本地解析 PDF 与 Office 文档",
+        "scrape 支持只保留正文、输出结构化 JSON、截图，map 列出站点全部 URL，crawl 按条数上限批量抓取",
+        "install 后可注册成 MCP 服务器给 Claude Code、Cursor、Codex 等，另有 search、interact、agent 走云端"
+      ],
+      "workflow": [
+        "给出目标网址与输出选项（如 --markdown、--limit、--out 目录）",
+        "本机抓取渲染、抽正文与元数据，必要时回落云端抓取并标记来源",
+        "得到 markdown 文件、JSON 结果或 MCP 工具返回的页面内容供 Agent 使用"
+      ],
+      "example": "对文档站执行 crawl 并设 --limit 50 --out ./pages，预期得到每页一份 markdown；随后让已接入的 Agent 通过 MCP 调 scrape 读取某篇页面并总结要点。",
+      "audience": "做 RAG、数据采集或让 Agent 上网查资料的开发者",
+      "takeaway": "需要把网页稳定转成 LLM 可读文本、又不想自建抓取栈时用它。"
+    },
+    {
+      "name": "mvanhorn/last30days-skill",
+      "summary": "面向要快速摸清某人或某话题近况的人：一条命令并行搜 Reddit、X、YouTube、HN、Polymarket 等，按真实互动量排序后综合成一份简报。",
+      "features": [
+        "输入人名、公司名或开放问题，并行检索各平台帖子、转录、赔率与 GitHub 活动",
+        "按点赞、投票、播放与资金量评分，Agent 裁判剔除噪声并做交叉引用",
+        "输出带出处的近 30 天摘要；对公司话题自动读招聘页与专利并标出反常信号"
+      ],
+      "workflow": [
+        "在支持 Agent Skills 的客户端里执行 /last30days 加人名、公司或话题",
+        "多源并行抓取并按互动数据打分，Agent 综合与去重",
+        "得到一份汇总简报，含关键动态、代表性原话与市场赔率"
+      ],
+      "example": "会面前执行 /last30days 某创业者，预期汇总其本月在 X 的观点、Reddit 讨论与 GitHub 合并记录，并列出近期所在公司的招聘岗位异常信号。",
+      "audience": "销售、投资、招聘与需要做尽调或追热点的从业者",
+      "takeaway": "要在会前或选题前拿到跨平台、有民意权重的近况而非编辑精选时用它。"
+    }
+  ]
+}
