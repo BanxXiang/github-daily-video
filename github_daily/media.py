@@ -184,13 +184,12 @@ def render(config, run, directory, script_value, projects):
     clip_dir = directory / "clips"
     clip_dir.mkdir(exist_ok=True)
     videos, timeline, section_counts = [], [], {}
-    totals = {i: sum(segment["section"] == i for segment in manifest) for i in range(len(script_value["sections"]))}
     start_frame = 0
     for i, segment in enumerate(manifest):
         section = segment["section"]
         number = section_counts.get(section, 0)
         section_counts[section] = number + 1
-        step = min(card_counts[section] - 1, number * card_counts[section] // totals[section])
+        step = min(card_counts[section] - 1, number)
         image = directory / "cards" / f"{section}-{step}.png"
         end_frame = round(segment["end"] * FPS) if i < len(manifest) - 1 else math.ceil(segment["end"] * FPS)
         frames = end_frame - start_frame
