@@ -14,7 +14,7 @@
 
 ## 环境
 
-Linux、Python 3.12、NVIDIA 驱动，以及带 `libx264`、`libass/subtitles` 的 FFmpeg。建议24GB显存，任务至少要求8GiB空闲显存；当前完整链路在 RTX4090 24GB 验证。`gpu_names` 默认接受3090/4090，其他显卡可在本机配置中指定。
+Ubuntu 24.04（或 Playwright 1.58 支持的 Linux）、Python 3.12、NVIDIA 驱动，以及带 `libx264`、`libass/subtitles` 的 FFmpeg。Playwright 1.58 不支持 Ubuntu 26.04；自动测试固定使用24.04。建议24GB显存，任务至少要求8GiB空闲显存；当前完整链路在 RTX4090 24GB 验证。`gpu_names` 默认接受3090/4090，其他显卡可在本机配置中指定。
 
 TTS 和字幕对齐使用两个虚拟环境，分别固定 Transformers 4.57.3（由 qwen-tts 约束）和5.22.2，避免版本冲突。模型进程依次运行并退出。**无需安装 ComfyUI**。
 
