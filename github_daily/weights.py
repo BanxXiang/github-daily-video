@@ -97,5 +97,8 @@ def download_checkpoint(repo, root):
 
 def download(config):
     with lock(config["root"] / "data/download.lock"):
-        for repo, key in ((REPO, "tts_model"), (ALIGNER_REPO, "aligner_model")):
+        models = [(ALIGNER_REPO, "aligner_model")]
+        if config["tts_backend"] == "qwen":
+            models.insert(0, (REPO, "tts_model"))
+        for repo, key in models:
             download_checkpoint(repo, local_path(config, config[key]))

@@ -7,7 +7,10 @@ name = "github-daily-video"
 version = "0.2.0"
 description = "Local GitHub AI project video daily"
 requires-python = ">=3.12"
-dependencies = ["playwright==1.58.0", "qwen-tts==0.1.1", "torchaudio==2.9.1", "qrcode==8.2", "numpy>=1.26", "scipy>=1.11"]
+dependencies = ["playwright==1.58.0", "edge-tts==7.4.1", "qrcode==8.2", "numpy>=1.26", "scipy>=1.11"]
+
+[project.optional-dependencies]
+local = ["qwen-tts==0.1.1", "torchaudio==2.9.1"]
 
 [project.scripts]
 github-daily = "github_daily.__main__:main"

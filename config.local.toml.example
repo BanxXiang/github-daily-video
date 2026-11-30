@@ -2,9 +2,14 @@
 # The default config.toml is portable and disables publishing.
 publish = false
 music = true
-music_db = -12
+music_db = -9
 # music_file = "assets/my-licensed-music.wav"
 # gpu_names = ["RTX 3090", "RTX 4090"]
 # ffmpeg = "/usr/bin/ffmpeg"
 # ffprobe = "/usr/bin/ffprobe"
 # font = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
+
+# tts_backend = "edge"
+# speaker = "zh-CN-XiaoxiaoNeural"
+# voice_rate = "+8%"
+# voice_pitch = "+0Hz"

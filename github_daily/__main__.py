@@ -39,15 +39,18 @@ def stage(config, store, run, name, inputs, action, outputs=()):
 
 
 def synthesize(config, directory):
-    if not model_ready(config):
+    if config["tts_backend"] not in ("edge", "qwen"):
+        raise WorkflowError("tts_backend 请选择 edge 或 qwen", "needs_config")
+    if config["tts_backend"] == "qwen" and not model_ready(config):
         raise WorkflowError("缺少配音权重，请执行 download-model", "needs_model")
     if not aligner_ready(config):
         raise WorkflowError("缺少字幕对齐权重，请执行 download-model", "needs_aligner")
     with acquire(config) as env:
         with (directory / "tts.log").open("a") as log:
-            result = subprocess.run([sys.executable, "-m", "github_daily.tts_worker", str(directory)], env=env, stdout=log, stderr=log, cwd=config["root"])
+            worker = "github_daily.edge_worker" if config["tts_backend"] == "edge" else "github_daily.tts_worker"
+            result = subprocess.run([sys.executable, "-m", worker, str(directory)], env=env, stdout=log, stderr=log, cwd=config["root"])
         if result.returncode:
-            raise WorkflowError("配音进程失败，请查看 tts.log；已生成的分段会保留", "tts_failed")
+            raise WorkflowError("配音进程失败，请查看 tts.log；未完成的音频不会进入成片", "tts_failed")
         aligner_python = local_path(config, config["aligner_python"])
         with (directory / "align.log").open("a") as log:
             result = subprocess.run([str(aligner_python), "-m", "github_daily.align_worker", str(directory)], env=env, stdout=log, stderr=log, cwd=config["root"])
@@ -63,7 +66,7 @@ def produce(config, store, run, should_publish):
     projects = stage(config, store, run, "projects", {"version": EDITORIAL_VERSION, "candidates": candidates, **editorial_settings}, lambda: select(config, directory, candidates))
     script_inputs = {"version": EDITORIAL_VERSION, "projects": projects, "channel": config["channel"], **editorial_settings}
     script_value = stage(config, store, run, "script", script_inputs, lambda: script(config, directory, projects))
-    audio_settings = {"mode": "continuous", "captions": 2, **{k: config[k] for k in ("speaker", "voice_instruct", "tts_model", "tts_seed", "aligner_model")}}
+    audio_settings = {"mode": "continuous", "captions": 2, **{k: config[k] for k in ("tts_backend", "speaker", "voice_rate", "voice_pitch", "voice_instruct", "tts_model", "tts_seed", "aligner_model")}}
     audio = stage(config, store, run, "audio", {"script": script_value, **audio_settings}, lambda: synthesize(config, directory))
     duration = audio[-1]["end"]
     if len(projects) == 3 and not 120 <= duration <= 240:
@@ -108,7 +111,8 @@ def doctor(config):
         checks["ffmpeg_filters"] = all(name in filter_info for name in ("subtitles", "sidechaincompress", "loudnorm", "overlay"))
     checks["font"] = local_path(config, config["font"]).is_file()
     checks["aligner_python"] = local_path(config, config["aligner_python"]).is_file()
-    checks["tts_model"] = model_ready(config)
+    checks["tts_backend"] = config["tts_backend"]
+    checks["tts_model"] = config["tts_backend"] != "qwen" or model_ready(config)
     checks["aligner_model"] = aligner_ready(config)
     checks["bilibili_account"] = (config["root"] / "data/account.json").exists()
     try:

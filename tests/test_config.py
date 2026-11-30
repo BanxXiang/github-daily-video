@@ -1,8 +1,10 @@
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from github_daily.core import executable, load_config
+from github_daily.weights import ALIGNER_REPO, download
 
 
 class ConfigTests(unittest.TestCase):
@@ -16,3 +18,11 @@ class ConfigTests(unittest.TestCase):
             self.assertIn("publish = false", (root / "config.toml").read_text())
             self.assertEqual(executable(config, config["ffmpeg"]), "ffmpeg")
             self.assertEqual(executable(config, ".tools/bin/ffmpeg"), str(root / ".tools/bin/ffmpeg"))
+
+    def test_online_voice_downloads_only_the_alignment_model(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = {"root": root, "tts_backend": "edge", "aligner_model": "models/aligner"}
+            with patch("github_daily.weights.download_checkpoint") as checkpoint:
+                download(config)
+            checkpoint.assert_called_once_with(ALIGNER_REPO, root / "models/aligner")

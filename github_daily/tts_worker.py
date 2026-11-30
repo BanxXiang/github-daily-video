@@ -18,18 +18,23 @@ def main():
     lines = segments(script_value)
     options = {"temperature": 0.6, "top_p": 0.9, "top_k": 20, "subtalker_temperature": 0.6, "subtalker_top_p": 0.9, "subtalker_top_k": 20, "max_new_tokens": 3600}
     identity = {key: config[key] for key in ("speaker", "voice_instruct", "tts_model", "tts_seed")}
-    fingerprint = digest({"mode": "continuous", "lines": lines, **identity, **options})
+    fingerprint = digest({"mode": "continuous", "attempts": 2, "lines": lines, **identity, **options})
     audio_dir = directory / "audio"
     audio_dir.mkdir(exist_ok=True)
     wav = audio_dir / f"{fingerprint}.wav"
     os.environ["HF_HUB_OFFLINE"] = "1"
     if not wav.exists():
         model = Qwen3TTSModel.from_pretrained(str(local_path(config, config["tts_model"])), device_map="cuda:0", dtype=torch.bfloat16, attn_implementation="sdpa", local_files_only=True)
-        torch.manual_seed(config["tts_seed"])
         print(f"整期连续配音：{len(lines)} 句，固定音色 {config['speaker']}", flush=True)
-        waveforms, sample_rate = model.generate_custom_voice(text="\n".join(spoken_text(line["text"]) for line in lines), language="Chinese", speaker=config["speaker"], instruct=config["voice_instruct"], **options)
         samples_per_code = model.model.speech_tokenizer.get_decode_upsample_rate()
-        if len(waveforms[0]) >= (options["max_new_tokens"] - 2) * samples_per_code:
+        for attempt in range(2):
+            torch.manual_seed(config["tts_seed"] + attempt)
+            waveforms, sample_rate = model.generate_custom_voice(text="\n".join(spoken_text(line["text"]) for line in lines), language="Chinese", speaker=config["speaker"], instruct=config["voice_instruct"], **options)
+            if len(waveforms[0]) < (options["max_new_tokens"] - 2) * samples_per_code:
+                print(f"配音自然结束，seed={config['tts_seed'] + attempt}", flush=True)
+                break
+            print("模型达到生成上限，丢弃异常音频并整期重试。", flush=True)
+        else:
             raise WorkflowError("配音达到生成上限，未自然结束；请缩短稿件或语气指令后重试", "tts_failed")
         temporary = wav.with_suffix(".tmp.wav")
         sf.write(temporary, waveforms[0], sample_rate)
