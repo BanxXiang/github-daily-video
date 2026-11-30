@@ -106,7 +106,7 @@ def card_html(config, day, heading, points, project=None, footer="", cover=False
             title = "把好项目，变成你的工具。"
         tiles = []
         for i, p in enumerate(entries):
-            description = points[i] if i < len(points) and not cover else p["summary"]
+            description = points[i] if i < len(points) else p["summary"]
             if mode == "recap":
                 description = points[i] if i < len(points) else p.get("takeaway", p["summary"])
             tiles.append(f"<article class='tile' style='--tile:{colors[i % 3]}'><div class='tile-top'><span class='tile-no'>0{i+1}</span><span class='tile-star'>★ {p['stars']:,}</span></div><span class='eyebrow'>{esc(p['name'].split('/')[0])}</span><h2>{esc(short(p['name']))}</h2><p>{esc(description)}</p><div class='tile-bottom'><span>{esc(p.get('audience', 'AI · 开发 · 效率'))}</span><b>↗</b></div></article>")
@@ -154,7 +154,7 @@ def render_cards(config, run, directory, script_value, projects):
                     page.goto(path.as_uri())
                     page.evaluate("document.fonts.ready")
                     page.screenshot(path=str(path.with_suffix(".png")), omit_background=True)
-            value = card_html(config, run["date"], script_value.get("title", "近期值得关注的开源项目"), [p["summary"] for p in projects], cover=True, names=names, projects=projects)
+            value = card_html(config, run["date"], script_value.get("title", "近期值得关注的开源项目"), script_value["sections"][0]["points"], cover=True, names=names, projects=projects)
             (directory / "cover.html").write_text(value)
             page.goto((directory / "cover.html").as_uri())
             page.evaluate("document.fonts.ready")
