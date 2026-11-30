@@ -5,12 +5,11 @@ import struct
 import shutil
 import subprocess
 import tempfile
-import tomllib
 import unittest
 import wave
 
-from github_daily.core import ROOT, load_config, executable, save_json
-from github_daily.media import H264, render, run_command
+from github_daily.core import load_config, executable, save_json
+from github_daily.media import render
 
 
 class RenderTests(unittest.TestCase):
@@ -23,14 +22,12 @@ class RenderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             config["root"] = root
-            (root / "assets").mkdir()
             directory = root / "run"
             directory.mkdir()
             wav = directory / "fixture.wav"
             with wave.open(str(wav), "wb") as stream:
                 stream.setparams((1, 2, 24000, 0, "NONE", "not compressed"))
                 stream.writeframes(b"".join(struct.pack("<h", round(1000 * math.sin(2 * math.pi * 440 * i / 24000)) if i < 6000 else 0) for i in range(24000)))
-            run_command([config["ffmpeg"], "-hide_banner", "-y", "-f", "lavfi", "-i", "color=c=0x123344:s=640x360:r=30", "-t", "0.4", *H264, "-pix_fmt", "yuv420p", root / "assets/intro.mp4"])
             projects = [{"name": "fixture/tool", "github_url": "https://github.com/fixture/tool", "summary": "成片测试项目", "features": ["第一项功能", "第二项功能"], "stars": 1234, "observed_at": "2026-11-30T19:00:00+08:00"}]
             sections = [
                 {"project": None, "heading": "部署集成测试", "points": ["画面和字幕"], "sentences": ["第一句测试。"]},
