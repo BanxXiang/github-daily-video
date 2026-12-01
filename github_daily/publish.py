@@ -195,13 +195,16 @@ def prepare_metadata(page, directory, script_value, config):
     description = field(page, [".ql-editor[contenteditable=true]", ".desc-wrp [contenteditable=true]", "textarea[placeholder*='简介']"], "简介框")
     description.fill(script_value["description"])
     tag = field(page, ["input[placeholder*='标签']", ".tag-input input"], "标签框")
-    defaults = tag.locator("xpath=../..").locator(".tag-pre-wrp .close")
-    while defaults.count():
-        defaults.first.click()
-    for text in script_value["tags"]:
-        tag.fill(text)
-        tag.press("Enter")
-        tag.locator("xpath=../..").get_by_text(text, exact=True).wait_for(state="visible", timeout=10000)
+    tag_container = tag.locator("xpath=../..")
+    current_tags = [text.strip() for text in tag_container.locator(".tag-pre-wrp .label-item-v2-content").all_text_contents()]
+    if current_tags != script_value["tags"]:
+        defaults = tag_container.locator(".tag-pre-wrp .close")
+        while defaults.count():
+            defaults.first.click()
+        for text in script_value["tags"]:
+            tag.fill(text)
+            tag.press("Enter")
+            tag_container.get_by_text(text, exact=True).wait_for(state="visible", timeout=10000)
     selected = field(page, [".select-item-cont"], "分区选择")
     if selected.inner_text().strip() != config["category"]:
         field(page, [".select-item-cont", ".category-select", "[class*='partition']"], "分区选择").click()
