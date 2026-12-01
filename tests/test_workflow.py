@@ -78,7 +78,8 @@ class WorkflowTests(unittest.TestCase):
         paragraph = "工具支持.NET。它能分析模块！比如你想追踪调用链？适合开发者。"
         section = {"project": None, "heading": "总览", "points": [], "sentences": ["看三个方向。接着逐个介绍。"]}
         value = {"title": "日报", "description": "介绍", "sections": [section.copy(), {**section, "project": "a/b", "sentences": [paragraph]}, section.copy()]}
-        with patch("github_daily.editorial.DeepSeek.generate", return_value=value):
+        with patch("github_daily.editorial.DeepSeek") as deepseek:
+            deepseek.return_value.generate.return_value = value
             result = script({"channel": "日报", "tags": []}, self.root, [{"name": "a/b", "github_url": "https://github.com/a/b"}])
         sentences = result["sections"][1]["sentences"]
         self.assertEqual(len(sentences), 4)
