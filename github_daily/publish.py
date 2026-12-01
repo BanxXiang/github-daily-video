@@ -232,6 +232,13 @@ def find_submission(page, title):
         if match:
             text = row.inner_text()
             state = "rejected" if "未通过" in text or "不通过" in text else "reviewing" if "审核中" in text else "published" if "已发布" in text or "已通过" in text else "submitted"
+            if state == "submitted":
+                try:
+                    value = page.request.get("https://api.bilibili.com/x/web-interface/view", params={"bvid": match.group()}, timeout=30000).json()
+                    if value.get("code") == 0 and value.get("data", {}).get("state") == 0:
+                        state = "published"
+                except (BrowserError, ValueError):
+                    pass
             return {"bvid": match.group(), "status": state, "url": f"https://www.bilibili.com/video/{match.group()}"}
     return {"status": "submission_unknown", "title_found": True}
 

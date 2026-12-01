@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 import unittest
 from argparse import Namespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError
 from zoneinfo import ZoneInfo
 
@@ -14,7 +14,7 @@ from github_daily.core import Store, WorkflowError, load_config, lock, save_json
 from github_daily.editorial import script, validate_selection, validate_script
 from github_daily.gpu import acquire
 from github_daily.media import card_html, srt, timestamp, wrap_subtitle
-from github_daily.publish import publish
+from github_daily.publish import find_submission, publish
 from github_daily.sources import canonical_repo, repos_in, request_json
 from github_daily.__main__ import execute, stage, synthesize
 
@@ -139,6 +139,21 @@ class WorkflowTests(unittest.TestCase):
             result = publish({"root": self.root}, self.store, run["id"], self.root)
             self.assertEqual(result["bvid"], "BVTest123")
             browser.assert_not_called()
+
+    def test_published_card_without_status_label_uses_video_api(self):
+        page = MagicMock()
+        titles = page.get_by_text.return_value
+        titles.count.return_value = 1
+        row = titles.first.locator.return_value
+        row.count.return_value = 1
+        row.inner_text.return_value = "测试日报\n2026年12月01日 18:06:42\n编辑\n数据"
+        links = row.locator.return_value
+        links.count.return_value = 1
+        links.nth.return_value.get_attribute.return_value = "https://www.bilibili.com/video/BV1931vzDE5s"
+        page.request.get.return_value.json.return_value = {"code": 0, "data": {"state": 0}}
+        result = find_submission(page, "测试日报")
+        self.assertEqual(result["status"], "published")
+        self.assertEqual(result["bvid"], "BV1931vzDE5s")
 
     def test_uncertain_submission_never_clicks_submit_again(self):
         run = self.store.create("2026-11-30", self.cutoff)
