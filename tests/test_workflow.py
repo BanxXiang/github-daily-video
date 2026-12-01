@@ -11,10 +11,10 @@ from urllib.error import HTTPError
 from zoneinfo import ZoneInfo
 
 from github_daily.core import Store, WorkflowError, load_config, lock, save_json
-from github_daily.editorial import script, validate_selection, validate_script
+from github_daily.editorial import post_metadata, script, validate_selection, validate_script
 from github_daily.gpu import acquire
 from github_daily.media import card_html, srt, timestamp, wrap_subtitle
-from github_daily.publish import find_submission, publish
+from github_daily.publish import find_submission, publish, update
 from github_daily.sources import canonical_repo, repos_in, request_json
 from github_daily.__main__ import execute, stage, synthesize
 
@@ -87,6 +87,18 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(sentences[0], "工具支持.NET。")
         self.assertEqual(len(result["sections"][0]["sentences"]), 2)
 
+    def test_daily_title_and_full_links_are_idempotent(self):
+        config = {"channel": "AI 日报"}
+        projects = [{"name": "pingdotgg/t3code", "github_url": "https://github.com/pingdotgg/t3code"}]
+        value = {"title": "2026-12-01｜GitHub AI 日报：编码助手", "description": "本期介绍。\n\n项目链接：\npingdotgg/t3code https://github.com/pingdotgg/t3code"}
+        result = post_metadata(config, value, projects, "2026-12-01")
+        self.assertEqual(result["title"], "2026-12-01｜AI 日报：编码助手")
+        self.assertIn("pingdotgg/t3code\nhttps://github.com/pingdotgg/t3code", result["description"])
+        self.assertEqual(result, post_metadata(config, result, projects, "2026-12-01"))
+        custom = {"channel": "我的开源发现"}
+        result = post_metadata(custom, value, projects, "2026-12-01")
+        self.assertEqual(result, post_metadata(custom, result, projects, "2026-12-01"))
+
     def test_http_retry_respects_retry_after(self):
         headers = Message()
         headers["Retry-After"] = "4"
@@ -140,6 +152,20 @@ class WorkflowTests(unittest.TestCase):
             result = publish({"root": self.root}, self.store, run["id"], self.root)
             self.assertEqual(result["bvid"], "BVTest123")
             browser.assert_not_called()
+
+    def test_update_requires_existing_video_and_never_creates_new_submission(self):
+        run = self.store.create("2026-11-30", self.cutoff)
+        with patch("github_daily.publish.sync_playwright") as browser:
+            with self.assertRaisesRegex(WorkflowError, "没有已投稿的BV号"):
+                update({"root": self.root}, self.store, run["id"], self.root)
+        browser.assert_not_called()
+
+    def test_review_does_not_require_old_video_to_match_new_render_format(self):
+        run = self.store.create("2026-11-30", self.cutoff)
+        args = Namespace(command="review", run_id=run["id"])
+        with patch("github_daily.__main__.check") as check, patch("github_daily.__main__.publish", return_value={"bvid": "BVTest123", "status": "published"}):
+            execute({"root": self.root}, self.store, args)
+        check.assert_not_called()
 
     def test_published_card_without_status_label_uses_video_api(self):
         page = MagicMock()

@@ -1,4 +1,5 @@
 import json
+import html
 from io import BytesIO
 import re
 import sys
@@ -145,7 +146,35 @@ def field(page, selectors, label):
     raise WorkflowError(f"投稿页面找不到{label}", "needs_ui_update")
 
 
-def fill_submission(page, directory, script_value, config):
+def fill_submission(page, directory, script_value, config, replace_video=False):
+    if replace_video:
+        page.get_by_text("更换视频", exact=True).click()
+        confirmation = page.locator(".bcc-dialog__wrap:visible").filter(has_text="更换视频后将产生以下影响")
+        confirmation.wait_for(state="visible", timeout=10000)
+        with page.expect_file_chooser() as chooser:
+            confirmation.get_by_role("button", name="确定", exact=True).click()
+        chooser.value.set_files(str(directory / "video.mp4"))
+    else:
+        upload_new_video(page, directory)
+    field(page, ["input[placeholder*='稿件标题']"], "标题框")
+    page.wait_for_timeout(1500)
+    if challenge(page):
+        raise WorkflowError("B站上传要求短信或交互验证，请 login --debug 处理后 resume", "needs_verification")
+    prepare_metadata(page, directory, script_value, config)
+    deadline = time.monotonic() + 1800
+    while time.monotonic() < deadline:
+        if challenge(page):
+            raise WorkflowError("B站上传要求验证，请 login --debug 处理后 resume", "needs_verification")
+        status = page.locator(".task-status, .file-item-content-status-text").all_text_contents()
+        if status and all(text.strip() == "上传完成" for text in status):
+            return
+        if any("失败" in text for text in status):
+            raise WorkflowError("B站视频上传失败，请检查保存的页面后 resume", "needs_ui_update")
+        page.wait_for_timeout(1000)
+    raise WorkflowError("B站视频上传超时，可 resume 重试", "needs_ui_update")
+
+
+def upload_new_video(page, directory):
     files = page.locator("input[type=file]")
     if not files.count():
         raise WorkflowError("投稿页没有上传控件", "needs_ui_update")
@@ -158,22 +187,6 @@ def fill_submission(page, directory, script_value, config):
     if video_input is None:
         raise WorkflowError("投稿页没有视频上传控件", "needs_ui_update")
     video_input.set_input_files(str(directory / "video.mp4"))
-    field(page, ["input[placeholder*='稿件标题']"], "标题框")
-    page.wait_for_timeout(1500)
-    if challenge(page):
-        raise WorkflowError("B站上传要求短信或交互验证，请 login --debug 处理后 resume", "needs_verification")
-    prepare_metadata(page, directory, script_value, config)
-    deadline = time.monotonic() + 1800
-    while time.monotonic() < deadline:
-        if challenge(page):
-            raise WorkflowError("B站上传要求验证，请 login --debug 处理后 resume", "needs_verification")
-        status = page.locator(".task-status").all_text_contents()
-        if status and all(text.strip() == "上传完成" for text in status):
-            return
-        if any("失败" in text for text in status):
-            raise WorkflowError("B站视频上传失败，请检查保存的页面后 resume", "needs_ui_update")
-        page.wait_for_timeout(1000)
-    raise WorkflowError("B站视频上传超时，可 resume 重试", "needs_ui_update")
 
 
 def prepare_metadata(page, directory, script_value, config):
@@ -181,7 +194,13 @@ def prepare_metadata(page, directory, script_value, config):
     title.wait_for(state="visible", timeout=120000)
     title.fill(script_value["title"])
     description = field(page, [".ql-editor[contenteditable=true]", ".desc-wrp [contenteditable=true]", "textarea[placeholder*='简介']"], "简介框")
-    description.fill(script_value["description"])
+    paragraphs = []
+    for line in script_value["description"].splitlines():
+        escaped = html.escape(line)
+        content = f'<a href="{escaped}">{escaped}</a>' if re.fullmatch(r"https://\S+", line) else escaped or "<br>"
+        paragraphs.append(f"<p>{content}</p>")
+    description.fill("")
+    description.evaluate('(element, html) => {element.focus(); document.execCommand("insertHTML", false, html)}', "".join(paragraphs))
     tag = field(page, ["input[placeholder*='标签']", ".tag-input input"], "标签框")
     defaults = tag.locator("xpath=../..").locator(".tag-pre-wrp .close")
     while defaults.count():
@@ -195,8 +214,10 @@ def prepare_metadata(page, directory, script_value, config):
         field(page, [".select-item-cont", ".category-select", "[class*='partition']"], "分区选择").click()
         category = page.get_by_text(config["category"], exact=True)
         visible(category, f"分区 {config['category']}").click()
-    page.locator("input[placeholder*='创作声明']").click()
-    page.get_by_text("含AI生成内容", exact=True).click()
+    statement = page.locator("input[placeholder*='创作声明']")
+    if statement.input_value() != "含AI生成内容":
+        statement.click()
+        page.get_by_text("含AI生成内容", exact=True).click()
     page.locator(".cover-main .cover-img, .cover-main .cover-empty").hover()
     field(page, [".cover-main .add-text", ".cover-main .edit-text"], "封面按钮").click()
     upload_cover = page.locator("input[type=file][accept*='image'], input[type=file][accept*='.png']")
@@ -241,6 +262,42 @@ def find_submission(page, title):
                     pass
             return {"bvid": match.group(), "status": state, "url": f"https://www.bilibili.com/video/{match.group()}"}
     return {"status": "submission_unknown", "title_found": True}
+
+
+def update(config, store, run_id, directory):
+    run = store.get(run_id)
+    existing = json.loads(run["submission"]) if run["submission"] else {}
+    if not existing.get("bvid"):
+        raise WorkflowError("任务没有已投稿的BV号，请先 publish")
+    script_value = json.loads((directory / "script.json").read_text())
+    with lock(config["root"] / "data/browser.lock"), sync_playwright() as playwright:
+        context = context_for(playwright, config)
+        page = context.new_page()
+        try:
+            page.goto(UPLOAD + "?type=edit&bvid=" + existing["bvid"], wait_until="domcontentloaded")
+            page.wait_for_function("() => document.querySelector('input[placeholder*=\"稿件标题\"]')?.value.length > 0", timeout=60000)
+            page.wait_for_timeout(1500)
+            require_login(page, context, config)
+            fill_submission(page, directory, script_value, config, replace_video=True)
+            save_browser_state(page, directory, "before-update")
+            with page.expect_response(lambda response: urlparse(response.url).hostname == "member.bilibili.com" and "/x/vu/web/edit" in urlparse(response.url).path, timeout=120000) as response:
+                visible(page.locator(".submit-add"), "投稿按钮").click()
+            value = response.value.json()
+            if value.get("code") != 0:
+                raise WorkflowError(f"B站更新返回代码 {value.get('code')}，请检查编辑页面", "needs_ui_update")
+            result = {**existing, "status": "submitted", "updated": True}
+            store.submission(run_id, result)
+            save_json(directory / "update.json", result)
+            return result
+        except WorkflowError:
+            save_browser_state(page, directory, "update-error")
+            raise
+        except BrowserError as exc:
+            (directory / "update-error.txt").write_text(str(exc))
+            save_browser_state(page, directory, "update-error")
+            raise WorkflowError("更新稿件页面操作失败，请查看 update-error.png/html", "needs_ui_update") from None
+        finally:
+            context.close()
 
 
 def publish(config, store, run_id, directory, status_only=False):

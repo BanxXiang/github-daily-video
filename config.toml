@@ -1,5 +1,5 @@
 timezone = "Asia/Shanghai"
-channel = "GitHub AI 日报"
+channel = "AI 日报"
 deepseek_model = "deepseek-flash"
 deepseek_url = "https://api.deepseek.com"
 project_count = 3

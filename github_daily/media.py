@@ -12,9 +12,9 @@ from .core import WorkflowError, digest, executable, local_path, save_json
 from .music import compose
 
 FPS = 30
-STYLE_VERSION = 6
-WIDTH, HEIGHT = 1920, 1080
-H264 = ("-c:v", "libopenh264", "-b:v", "6M", "-maxrate", "8M", "-bufsize", "12M")
+STYLE_VERSION = 7
+WIDTH, HEIGHT = 2560, 1440
+H264 = ("-c:v", "libopenh264", "-b:v", "12M", "-maxrate", "20M", "-bufsize", "24M")
 
 
 def h264(config):
@@ -87,7 +87,7 @@ def card_html(config, day, heading, points, project=None, footer="", cover=False
     if project:
         accent = colors[(number - 1) % 3]
         title = short(project["name"])
-        size = 65 if len(title) < 23 else 49 if len(title) < 36 else 38
+        size = 78 if len(title) < 23 else 58 if len(title) < 36 else 45
         tabs = "".join(f"<span class='tab {'selected' if i == active else ''}'><b>0{i+1}</b>{label}</span>" for i, label in enumerate(["解决什么", "怎样工作", "用在哪儿"]))
         workflow = project.get("workflow", project["features"][:3])
         steps = "".join(f"<div class='step'><small>{label}</small><strong>{esc(text)}</strong></div>{'<span class=arrow>→</span>' if i < len(workflow)-1 else ''}" for i, (label, text) in enumerate(zip(["INPUT / 输入", "PROCESS / 处理", "OUTPUT / 产出"], workflow)))
@@ -103,7 +103,7 @@ def card_html(config, day, heading, points, project=None, footer="", cover=False
         if mode == "recap":
             title = "今天怎么选？看你的任务。"
         if cover:
-            title = "把好项目，变成你的工具。"
+            title = "AI 日报 · 今天值得关注。"
         tiles = []
         for i, p in enumerate(entries):
             description = points[i] if i < len(points) else p["summary"]
@@ -120,15 +120,15 @@ def card_html(config, day, heading, points, project=None, footer="", cover=False
     @font-face{{font-family:Daily;src:url('{local_path(config, config['font']).as_uri()}')}}
     *{{box-sizing:border-box}}body{{margin:0;width:1920px;height:1080px;overflow:hidden;background:#f3f1eb;color:#202320;font-family:Daily,'Noto Sans CJK SC',sans-serif;--accent:{accent}}}
     body:before{{content:'';position:absolute;top:0;left:0;right:0;height:9px;background:linear-gradient(90deg,#f46b45 0 33.33%,#25877d 33.33% 66.66%,#7562b5 66.66%)}}
-    header{{position:absolute;left:76px;right:76px;top:42px;height:78px;display:flex;align-items:center;border-bottom:1px solid #242b252a;padding-bottom:24px;gap:18px}}.brand-icon{{background:#202620;color:#f3f1eb;border-radius:9px;width:45px;height:45px;display:grid;place-items:center;font-size:23px;font-weight:700}}.brand{{font-size:26px;font-weight:700;letter-spacing:1px}}.brand small{{display:block;font-size:10px;letter-spacing:3px;font-weight:400;margin-top:3px;color:#73796e}}.edition{{margin-left:auto;font-size:15px;color:#687061;letter-spacing:2px}}.date{{font-size:20px;margin-left:30px;font-variant-numeric:tabular-nums}}
-    .eyebrow,.mono{{font-size:13px;letter-spacing:2px;color:#738070;line-height:1.5}}.project-layout{{position:absolute;left:76px;right:76px;top:166px;height:646px;display:grid;grid-template-columns:544px 1fr;gap:42px}}.identity{{position:relative;padding:0 16px 0 0}}.project-meta{{height:128px;display:flex;align-items:center;gap:30px;margin-bottom:17px}}.big-no{{font-size:112px;line-height:1;font-weight:700;letter-spacing:-8px;color:var(--accent)}}.star{{font-size:26px;font-weight:500}}.star small{{display:block;margin-top:8px;font-size:11px;font-weight:400;color:#7b8275}}
-    h1{{text-wrap:balance;font-size:68px;line-height:1.12;letter-spacing:-2px;margin:20px 0;overflow-wrap:anywhere}}.identity h2{{text-wrap:balance;font-size:29px;line-height:1.6;font-weight:500;margin:28px 0;color:#545d50;max-width:490px}}.identity-bottom{{position:absolute;left:0;right:15px;bottom:12px;border-top:1px solid #b9c1b14d;padding-top:22px}}.identity-bottom p{{font-size:16px;margin:8px 0;color:#747e6e;overflow-wrap:anywhere}}
-    .story{{background:#fffef9;border:1px solid #dee3d6;border-radius:6px;box-shadow:0 16px 40px #344b2410;overflow:hidden}}.tabs{{display:flex;height:76px;border-bottom:1px solid #e4e7df}}.tab{{flex:1;display:flex;align-items:center;justify-content:center;gap:13px;color:#949c8d;font-size:18px;border-bottom:3px solid transparent}}.tab b{{font-size:13px}}.tab.selected{{color:var(--accent);border-color:var(--accent);background:#f4f4ed}}.story-body{{padding:30px 38px}}h3{{margin:14px 0 20px;font-size:33px;line-height:1.5;letter-spacing:-.4px;max-width:1020px}}.detail{{font-size:24px;line-height:1.75;color:#626b5b;margin:0;height:130px;overflow:hidden}}
-    .workflow{{display:flex;align-items:stretch;gap:15px;margin-top:23px}}.step{{flex:1;background:#f1f3ed;border:1px solid #dfe5d7;border-radius:5px;padding:16px 18px;min-height:104px}}.step small{{display:block;font-size:10px;letter-spacing:1px;color:#86917e}}.step strong{{display:block;font-size:18px;line-height:1.55;margin-top:9px;font-weight:500;overflow-wrap:anywhere}}.arrow{{align-self:center;font-size:22px;color:var(--accent)}}.takeaway{{display:flex;gap:18px;align-items:center;border-top:1px dashed #c8d0c1;margin-top:28px;padding-top:20px;font-size:20px;line-height:1.5;color:#4e5c47}}.takeaway span{{font-size:12px;background:#e7eddf;padding:5px 10px;white-space:nowrap;border-radius:3px}}
-    .overview{{position:absolute;left:76px;right:76px;top:162px}}.overview-kicker{{font-size:14px;letter-spacing:4px;color:#6f7e64}}.overview h1{{font-size:66px;line-height:1.2;margin:15px 0}}.overview-sub{{font-size:23px;color:#7a8372;margin:0 0 33px;max-width:1650px}}.tiles{{display:grid;grid-template-columns:repeat({max(1,len(tiles) if not project else 3)},1fr);gap:25px}}.tile{{height:423px;background:#fffef9;border:1px solid #dee3d6;border-top:5px solid var(--tile,#f46b45);padding:23px 28px;position:relative;box-shadow:0 16px 30px #4b582009;border-radius:3px}}.tile-top{{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}}.tile-no{{font-size:43px;font-weight:700;letter-spacing:-2px;color:var(--tile)}}.tile-star{{font-size:17px;color:#757e6d}}.tile h2{{font-size:31px;line-height:1.3;overflow-wrap:anywhere;margin:11px 0 18px;height:80px;display:flex;align-items:center}}.tile p{{font-size:24px;line-height:1.65;color:#626f56;margin:0}}.tile-bottom{{position:absolute;bottom:23px;left:28px;right:28px;display:flex;align-items:center;gap:20px;font-size:15px;color:#818c75;border-top:1px solid #dce4d4;padding-top:17px}}.tile-bottom b{{margin-left:auto;color:var(--tile);font-size:25px}}
-    .caption-band{{position:absolute;left:76px;right:76px;top:850px;height:166px;border-radius:5px;background:#202820;box-shadow:0 10px 24px #222c2210}}.subtitle-mark{{position:absolute;left:25px;top:15px;color:#84977a;font-size:10px;letter-spacing:2px}}.cover-line{{font-size:36px;padding:52px 40px;color:#e9efdf;display:flex;justify-content:space-between;align-items:center}}.cover-line span{{font-size:20px;color:#9aaa8c}}
+    header{{position:absolute;left:76px;right:76px;top:42px;height:78px;display:flex;align-items:center;border-bottom:1px solid #242b252a;padding-bottom:24px;gap:18px}}.brand-icon{{background:#202620;color:#f3f1eb;border-radius:9px;width:45px;height:45px;display:grid;place-items:center;font-size:23px;font-weight:700}}.brand{{font-size:34px;font-weight:700;letter-spacing:1px}}.brand small{{display:block;font-size:10px;letter-spacing:3px;font-weight:400;margin-top:3px;color:#73796e}}.edition{{margin-left:auto;font-size:15px;color:#687061;letter-spacing:2px}}.date{{font-size:26px;margin-left:30px;font-variant-numeric:tabular-nums}}
+    .eyebrow,.mono{{font-size:16px;letter-spacing:1.5px;color:#738070;line-height:1.5}}.project-layout{{position:absolute;left:76px;right:76px;top:166px;height:646px;display:grid;grid-template-columns:544px 1fr;gap:42px}}.identity{{position:relative;padding:0 16px 0 0}}.project-meta{{height:128px;display:flex;align-items:center;gap:30px;margin-bottom:17px}}.big-no{{font-size:112px;line-height:1;font-weight:700;letter-spacing:-8px;color:var(--accent)}}.star{{font-size:32px;font-weight:500}}.star small{{display:block;margin-top:8px;font-size:11px;font-weight:400;color:#7b8275}}
+    h1{{text-wrap:balance;font-size:68px;line-height:1.12;letter-spacing:-2px;margin:20px 0;overflow-wrap:anywhere}}.identity h2{{text-wrap:balance;font-size:36px;line-height:1.4;font-weight:500;margin:28px 0;color:#545d50;max-width:490px}}.identity-bottom{{position:absolute;left:0;right:15px;bottom:12px;border-top:1px solid #b9c1b14d;padding-top:22px}}.identity-bottom p{{font-size:21px;margin:8px 0;color:#747e6e;overflow-wrap:anywhere}}
+    .story{{background:#fffef9;border:1px solid #dee3d6;border-radius:6px;box-shadow:0 16px 40px #344b2410;overflow:hidden}}.tabs{{display:flex;height:76px;border-bottom:1px solid #e4e7df}}.tab{{flex:1;display:flex;align-items:center;justify-content:center;gap:13px;color:#949c8d;font-size:23px;border-bottom:3px solid transparent}}.tab b{{font-size:13px}}.tab.selected{{color:var(--accent);border-color:var(--accent);background:#f4f4ed}}.story-body{{padding:24px 32px}}h3{{margin:12px 0 16px;font-size:38px;line-height:1.35;letter-spacing:-.4px;max-width:1020px}}.detail{{font-size:30px;line-height:1.5;color:#626b5b;margin:0;height:150px;overflow:hidden}}
+    .workflow{{display:flex;align-items:stretch;gap:15px;margin-top:18px}}.step{{flex:1;background:#f1f3ed;border:1px solid #dfe5d7;border-radius:5px;padding:14px 16px;min-height:108px}}.step small{{display:block;font-size:10px;letter-spacing:1px;color:#86917e}}.step strong{{display:block;font-size:23px;line-height:1.4;margin-top:7px;font-weight:500;overflow-wrap:anywhere}}.arrow{{align-self:center;font-size:22px;color:var(--accent)}}.takeaway{{display:flex;gap:18px;align-items:center;border-top:1px dashed #c8d0c1;margin-top:18px;padding-top:16px;font-size:25px;line-height:1.4;color:#4e5c47}}.takeaway span{{font-size:15px;background:#e7eddf;padding:5px 10px;white-space:nowrap;border-radius:3px}}
+    .overview{{position:absolute;left:76px;right:76px;top:162px}}.overview-kicker{{font-size:14px;letter-spacing:4px;color:#6f7e64}}.overview h1{{font-size:72px;line-height:1.2;margin:15px 0}}.overview-sub{{font-size:26px;line-height:1.4;color:#7a8372;margin:0 0 24px;max-width:1650px}}.tiles{{display:grid;grid-template-columns:repeat({max(1,len(tiles) if not project else 3)},1fr);gap:25px}}.tile{{height:440px;background:#fffef9;border:1px solid #dee3d6;border-top:5px solid var(--tile,#f46b45);padding:23px 28px;position:relative;box-shadow:0 16px 30px #4b582009;border-radius:3px}}.tile-top{{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}}.tile-no{{font-size:43px;font-weight:700;letter-spacing:-2px;color:var(--tile)}}.tile-star{{font-size:17px;color:#757e6d}}.tile h2{{font-size:38px;line-height:1.2;overflow-wrap:anywhere;margin:11px 0 12px;height:92px;display:flex;align-items:center}}.tile p{{font-size:30px;line-height:1.45;color:#626f56;margin:0}}.tile-bottom{{position:absolute;bottom:23px;left:28px;right:28px;display:flex;align-items:center;gap:20px;font-size:18px;color:#818c75;border-top:1px solid #dce4d4;padding-top:17px}}.tile-bottom b{{margin-left:auto;color:var(--tile);font-size:25px}}
+    .caption-band{{position:absolute;left:76px;right:76px;top:850px;height:166px;border-radius:5px;background:#202820;box-shadow:0 10px 24px #222c2210}}.subtitle-mark{{position:absolute;left:25px;top:15px;color:#84977a;font-size:10px;letter-spacing:2px}}.cover-line{{font-size:40px;padding:52px 40px;color:#e9efdf;display:flex;justify-content:space-between;align-items:center}}.cover-line span{{font-size:20px;color:#9aaa8c}}
     footer{{position:absolute;left:76px;right:76px;bottom:20px;display:flex;align-items:center;gap:26px;font-size:12px;color:#7d8972}}.label{{color:var(--accent);font-size:12px;margin-right:auto}}.nav{{display:flex;gap:9px;align-items:center}}.nav b{{font-size:10px;color:#9ba790}}.nav.current{{color:var(--accent)}}
-    </style><header><div class='brand-icon'>/↗</div><div class='brand'>{esc(config['channel'])}<small>GOOD TOOLS. CLEAR IDEAS.</small></div><span class='edition'>OPEN SOURCE / DAILY BRIEF</span><span class='date'>{esc(day)}</span></header>{content}<div class='caption-band'>{caption}</div><footer><span class='label'>{label}</span>{nav}</footer></html>"""
+    </style><header><div class='brand-icon'>/↗</div><div class='brand'>{esc(config['channel'])}<small>GOOD TOOLS. CLEAR IDEAS.</small></div><span class='edition'>AI DAILY / 每日精选</span><span class='date'>{esc(day)}</span></header>{content}<div class='caption-band'>{caption}</div><footer><span class='label'>{label}</span>{nav}</footer></html>"""
 
 def render_cards(config, run, directory, script_value, projects):
     card_dir = directory / "cards"
@@ -139,7 +139,7 @@ def render_cards(config, run, directory, script_value, projects):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
         try:
-            page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT}, device_scale_factor=1)
+            page = browser.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=WIDTH / 1920)
             page.route("http://**/*", lambda route: route.abort())
             page.route("https://**/*", lambda route: route.abort())
             for i, section in enumerate(script_value["sections"]):
@@ -185,6 +185,8 @@ def render(config, run, directory, script_value, projects):
     clip_dir.mkdir(exist_ok=True)
     videos, timeline, section_counts = [], [], {}
     start_frame = 0
+    padding, bar_y, bar_height = round(WIDTH * 76 / 1920), round(HEIGHT * 1030 / 1080), round(HEIGHT * 4 / 1080)
+    bar_width = WIDTH - 2 * padding
     for i, segment in enumerate(manifest):
         section = segment["section"]
         number = section_counts.get(section, 0)
@@ -199,7 +201,7 @@ def render(config, run, directory, script_value, projects):
         signature = digest({"style": STYLE_VERSION, "card": hashlib.sha256(image.read_bytes()).hexdigest(), "duration": duration, "start": start_frame, "frames": frames, "encoding": h264(config)})
         video = clip_dir / f"{signature}.mp4"
         if not video.exists():
-            composition = f"[0:v]format=yuv420p,drawbox=x=76:y=1030:w=1768:h=3:color=0xd9dfd1:t=fill[base];color=c=0xf46b45:s=1768x4:r=30[bar];[base][bar]overlay=x='76-1768+1768*(t+{start_frame / FPS})/{duration}':y=1030:eval=frame,drawbox=x=0:y=1030:w=76:h=4:color=0xf3f1eb:t=fill[v]"
+            composition = f"[0:v]format=yuv420p,drawbox=x={padding}:y={bar_y}:w={bar_width}:h={bar_height}:color=0xd9dfd1:t=fill[base];color=c=0xf46b45:s={bar_width}x{bar_height}:r=30[bar];[base][bar]overlay=x='{padding}-{bar_width}+{bar_width}*(t+{start_frame / FPS})/{duration}':y={bar_y}:eval=frame,drawbox=x=0:y={bar_y}:w={padding}:h={bar_height}:color=0xf3f1eb:t=fill[v]"
             temp = video.with_suffix(".tmp.mp4")
             run_command([ffmpeg, "-hide_banner", "-y", "-framerate", FPS, "-loop", "1", "-i", image, "-filter_complex", composition, "-map", "[v]", "-frames:v", frames, "-r", FPS, "-an", *h264(config), "-pix_fmt", "yuv420p", "-threads", "4", temp], log)
             temp.replace(video)
@@ -212,7 +214,7 @@ def render(config, run, directory, script_value, projects):
     if len(audio_files) != 1:
         raise WorkflowError("新版视频需要整期连续配音，请重新生成 audio 阶段")
     font_dir = local_path(config, config["font"]).parent
-    subtitles = f"subtitles=filename='{filter_path(directory / 'subtitles.srt')}':fontsdir='{filter_path(font_dir)}':force_style='FontName=Noto Sans CJK SC,FontSize=14,Outline=0.8,Shadow=0,MarginV=25'"
+    subtitles = f"subtitles=filename='{filter_path(directory / 'subtitles.srt')}':fontsdir='{filter_path(font_dir)}':force_style='FontName=Noto Sans CJK SC,FontSize=18,Outline=0.8,Shadow=0,MarginV=25'"
     output = directory / "video.tmp.mp4"
     inputs = ["-i", directory / "picture.mp4", "-i", next(iter(audio_files))]
     mixing = "[1:a]loudnorm=I=-16:TP=-2:LRA=9,aresample=48000,aformat=channel_layouts=stereo,apad[voice]"
@@ -235,7 +237,7 @@ def check(config, directory):
         raise WorkflowError("成片缺少视频或音轨")
     video, audio = videos[0], audios[0]
     if (video["width"], video["height"], video["pix_fmt"], video["codec_name"]) != (WIDTH, HEIGHT, "yuv420p", "h264"):
-        raise WorkflowError("成片画面格式不符合 1080p H.264 约定")
+        raise WorkflowError("成片画面格式不符合 2560×1440 H.264 约定")
     if video["r_frame_rate"] != "30/1" or audio["codec_name"] != "aac" or audio["sample_rate"] != "48000":
         raise WorkflowError("成片帧率或音频格式不正确")
     if abs(float(video["duration"]) - float(audio["duration"])) > 0.25:

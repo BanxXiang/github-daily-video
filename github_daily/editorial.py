@@ -5,6 +5,14 @@ from .sources import DeepSeek
 
 EDITORIAL_VERSION = 3
 
+def post_metadata(config, value, projects, day):
+    title = re.sub(r"^\d{4}-\d{2}-\d{2}\s*[｜|：:\-]?\s*", "", value["title"])
+    title = re.sub(rf"^(?:{re.escape(config['channel'])}|(?:GitHub\s*)?AI\s*日报)\s*[｜|：:]?\s*", "", title)
+    prefix = f"{day}｜{config['channel']}："
+    description = value["description"].split("\n\n项目链接：", 1)[0].strip()
+    links = "\n\n".join(f"{p['name']}\n{p['github_url']}" for p in projects)
+    return {**value, "title": prefix + title[:80 - len(prefix)], "description": description + "\n\n项目链接：\n" + links}
+
 def nonempty(value, name):
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{name} 必须是非空文字")

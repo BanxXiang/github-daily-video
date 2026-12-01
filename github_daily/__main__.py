@@ -14,10 +14,10 @@ from urllib.request import Request, urlopen
 from playwright.sync_api import sync_playwright
 
 from .core import Store, WorkflowError, aligner_ready, digest, executable, load_config, local_path, lock, model_ready, now, save_json
-from .editorial import EDITORIAL_VERSION, script, select
+from .editorial import EDITORIAL_VERSION, post_metadata, script, select
 from .gpu import acquire, devices
 from .media import STYLE_VERSION, check, render
-from .publish import login, publish
+from .publish import login, publish, update
 from .sources import collect
 from .weights import download as download_model
 
@@ -69,6 +69,8 @@ def produce(config, store, run, should_publish):
     projects = stage(config, store, run, "projects", {"version": EDITORIAL_VERSION, "candidates": candidates, **editorial_settings}, lambda: select(config, directory, candidates))
     script_inputs = {"version": EDITORIAL_VERSION, "projects": projects, "channel": config["channel"], **editorial_settings}
     script_value = stage(config, store, run, "script", script_inputs, lambda: script(config, directory, projects))
+    script_value = post_metadata(config, script_value, projects, run["date"])
+    save_json(directory / "script.json", script_value)
     audio_settings = {"mode": "continuous", "captions": 2, **{k: config[k] for k in ("tts_backend", "speaker", "voice_rate", "voice_pitch", "voice_instruct", "tts_model", "tts_seed", "aligner_model")}}
     audio = stage(config, store, run, "audio", {"script": script_value, **audio_settings}, lambda: synthesize(config, directory))
     duration = audio[-1]["end"]
@@ -79,7 +81,7 @@ def produce(config, store, run, should_publish):
             # Write the revised script before recording the adjustment so an interruption is recoverable.
             revised = script(config, directory, projects, f"上一版配音实际{duration:.1f}秒。请将总字数调整为上一版约{180/duration:.2f}倍，目标180秒。")
             save_json(adjustment_file, {"input": digest(script_inputs), "script": revised})
-        revised = json.loads(adjustment_file.read_text())["script"]
+        revised = post_metadata(config, json.loads(adjustment_file.read_text())["script"], projects, run["date"])
         save_json(directory / "script.json", revised)
         script_value = revised
         # Retain the revised script as the cached result of this stage.
@@ -172,6 +174,7 @@ def sample(config, store, full=False):
     script_value = {k: fixture[k] for k in ("title", "description", "sections")}
     script_value["tags"] = config["tags"]
     script_value["description"] += "\n\n项目链接：\n" + "\n".join(p["github_url"] for p in projects)
+    script_value = post_metadata(config, script_value, projects, run["date"])
     save_json(directory / "projects.json", projects)
     save_json(directory / "script.json", script_value)
     stage(config, store, run, "audio", {"mode": "continuous", "script": script_value, **{k: config[k] for k in ("speaker", "voice_instruct", "tts_model", "tts_seed", "aligner_model")}}, lambda: synthesize(config, directory))
@@ -199,7 +202,7 @@ def parser():
     run.add_argument("--date")
     run.add_argument("--version", default="v1")
     run.add_argument("--no-publish", action="store_true")
-    for command in ("resume", "publish", "review"):
+    for command in ("resume", "publish", "review", "update"):
         sub = commands.add_parser(command)
         sub.add_argument("run_id")
         if command == "resume":
@@ -241,10 +244,11 @@ def execute(config, store, args):
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return
         produce(config, store, run, bool(run["publish_requested"]) and not args.no_publish)
-    elif args.command in ("publish", "review"):
+    elif args.command in ("publish", "review", "update"):
         directory = store.directory(args.run_id)
-        check(config, directory)
-        result = publish(config, store, args.run_id, directory, status_only=args.command == "review")
+        if args.command != "review":
+            check(config, directory)
+        result = update(config, store, args.run_id, directory) if args.command == "update" else publish(config, store, args.run_id, directory, status_only=args.command == "review")
         store.update(args.run_id, result["status"], "publish")
         print(json.dumps(result, ensure_ascii=False, indent=2))
     elif args.command == "reconcile":
