@@ -1,5 +1,4 @@
 import json
-import html
 from io import BytesIO
 import re
 import sys
@@ -194,13 +193,7 @@ def prepare_metadata(page, directory, script_value, config):
     title.wait_for(state="visible", timeout=120000)
     title.fill(script_value["title"])
     description = field(page, [".ql-editor[contenteditable=true]", ".desc-wrp [contenteditable=true]", "textarea[placeholder*='简介']"], "简介框")
-    paragraphs = []
-    for line in script_value["description"].splitlines():
-        escaped = html.escape(line)
-        content = f'<a href="{escaped}">{escaped}</a>' if re.fullmatch(r"https://\S+", line) else escaped or "<br>"
-        paragraphs.append(f"<p>{content}</p>")
-    description.fill("")
-    description.evaluate('(element, html) => {element.focus(); document.execCommand("insertHTML", false, html)}', "".join(paragraphs))
+    description.fill(script_value["description"])
     tag = field(page, ["input[placeholder*='标签']", ".tag-input input"], "标签框")
     defaults = tag.locator("xpath=../..").locator(".tag-pre-wrp .close")
     while defaults.count():
