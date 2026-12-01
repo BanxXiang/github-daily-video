@@ -11,12 +11,12 @@ from urllib.error import HTTPError
 from zoneinfo import ZoneInfo
 
 from github_daily.core import Store, WorkflowError, load_config, lock, save_json
-from github_daily.editorial import validate_selection, validate_script
+from github_daily.editorial import script, validate_selection, validate_script
 from github_daily.gpu import acquire
 from github_daily.media import card_html, srt, timestamp, wrap_subtitle
 from github_daily.publish import publish
 from github_daily.sources import canonical_repo, repos_in, request_json
-from github_daily.__main__ import execute, stage
+from github_daily.__main__ import execute, stage, synthesize
 
 
 class WorkflowTests(unittest.TestCase):
@@ -73,6 +73,18 @@ class WorkflowTests(unittest.TestCase):
         value = {"title": "日报", "description": "介绍", "sections": [section, {**section, "project": "a/b"}, section]}
         with self.assertRaisesRegex(ValueError, "超出2至4分钟预算"):
             validate_script(value, ["a/b"])
+
+    def test_script_splits_paragraphs_for_project_card_switching(self):
+        paragraph = "工具支持.NET。它能分析模块！比如你想追踪调用链？适合开发者。"
+        section = {"project": None, "heading": "总览", "points": [], "sentences": ["看三个方向。接着逐个介绍。"]}
+        value = {"title": "日报", "description": "介绍", "sections": [section.copy(), {**section, "project": "a/b", "sentences": [paragraph]}, section.copy()]}
+        with patch("github_daily.editorial.DeepSeek.generate", return_value=value):
+            result = script({"channel": "日报", "tags": []}, self.root, [{"name": "a/b", "github_url": "https://github.com/a/b"}])
+        sentences = result["sections"][1]["sentences"]
+        self.assertEqual(len(sentences), 4)
+        self.assertEqual("".join(sentences), paragraph)
+        self.assertEqual(sentences[0], "工具支持.NET。")
+        self.assertEqual(len(result["sections"][0]["sentences"]), 2)
 
     def test_http_retry_respects_retry_after(self):
         headers = Message()
@@ -193,6 +205,16 @@ class WorkflowTests(unittest.TestCase):
                 with acquire(config):
                     pass
             self.assertEqual(caught.exception.state, "waiting_gpu")
+
+    def test_online_voice_and_cpu_alignment_do_not_acquire_gpu(self):
+        config = {"root": self.root, "tts_backend": "edge", "aligner_device": "cpu", "aligner_python": "python"}
+        save_json(self.root / "audio.json", [{"file": "continuous.wav"}])
+        with patch("github_daily.__main__.aligner_ready", return_value=True), patch("github_daily.__main__.acquire") as gpu, patch("github_daily.__main__.subprocess.run") as worker:
+            worker.return_value.returncode = 0
+            result = synthesize(config, self.root)
+        gpu.assert_not_called()
+        self.assertEqual(worker.call_count, 2)
+        self.assertEqual(result[0]["file"], "continuous.wav")
 
     def test_second_process_cannot_take_same_pipeline_lock(self):
         path = self.root / "data/pipeline.lock"

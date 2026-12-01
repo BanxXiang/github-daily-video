@@ -62,7 +62,10 @@ def main():
     samples = resample_poly(samples, 16000 // divisor, rate // divisor)
     path = str(local_path(config, config["aligner_model"]))
     processor = AutoProcessor.from_pretrained(path, local_files_only=True)
-    model = AutoModelForTokenClassification.from_pretrained(path, dtype=torch.bfloat16, attn_implementation="sdpa", local_files_only=True).to("cuda:0")
+    device = config["aligner_device"]
+    if device == "cpu":
+        torch.set_num_threads(min(8, os.cpu_count() or 1))
+    model = AutoModelForTokenClassification.from_pretrained(path, dtype=torch.float32 if device == "cpu" else torch.bfloat16, attn_implementation="sdpa", local_files_only=True).to(device)
     texts = [spoken_text(line["text"]) for line in speech["segments"]]
     inputs, word_lists = processor.prepare_forced_aligner_inputs(audio=samples, transcript="\n".join(texts), language="Chinese", return_tensors="pt")
     inputs = inputs.to(model.device, model.dtype)

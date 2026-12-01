@@ -15,6 +15,7 @@ voice_instruct = "自然轻快的中文科技讲解，带一点好奇与兴奋�
 tts_model = "models/Qwen3-TTS-12Hz-1.7B-CustomVoice"
 aligner_model = "models/Qwen3-ForcedAligner-0.6B-hf"
 aligner_python = ".aligner-venv/bin/python"
+aligner_device = "cuda:0"
 tts_seed = 1702
 gpu_names = ["RTX 3090", "RTX 4090"]
 gpu_wait_seconds = 7200

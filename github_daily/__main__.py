@@ -1,4 +1,5 @@
 import argparse
+from contextlib import nullcontext
 import importlib.metadata
 import json
 import os
@@ -45,7 +46,9 @@ def synthesize(config, directory):
         raise WorkflowError("缺少配音权重，请执行 download-model", "needs_model")
     if not aligner_ready(config):
         raise WorkflowError("缺少字幕对齐权重，请执行 download-model", "needs_aligner")
-    with acquire(config) as env:
+    needs_gpu = config["tts_backend"] == "qwen" or config["aligner_device"] != "cpu"
+    manager = acquire(config, minimum_mib=8192 if config["tts_backend"] == "qwen" else 4096) if needs_gpu else nullcontext(os.environ.copy())
+    with manager as env:
         with (directory / "tts.log").open("a") as log:
             worker = "github_daily.edge_worker" if config["tts_backend"] == "edge" else "github_daily.tts_worker"
             result = subprocess.run([sys.executable, "-m", worker, str(directory)], env=env, stdout=log, stderr=log, cwd=config["root"])
@@ -127,7 +130,10 @@ def doctor(config):
         except importlib.metadata.PackageNotFoundError:
             checks[package] = None
     print(json.dumps(checks, ensure_ascii=False, indent=2))
-    return 0 if all(checks.get(k) for k in ("deepseek_key", "ffmpeg", "ffprobe", "h264_encoder", "ffmpeg_filters", "font", "tts_model", "aligner_model", "aligner_python", "chromium", "gpus")) else 2
+    required = ["deepseek_key", "ffmpeg", "ffprobe", "h264_encoder", "ffmpeg_filters", "font", "tts_model", "aligner_model", "aligner_python", "chromium"]
+    if config["tts_backend"] == "qwen" or config["aligner_device"] != "cpu":
+        required.append("gpus")
+    return 0 if all(checks.get(k) for k in required) else 2
 
 
 def schedule(config, install):

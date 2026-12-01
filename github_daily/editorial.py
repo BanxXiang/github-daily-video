@@ -3,7 +3,7 @@ import re
 
 from .sources import DeepSeek
 
-EDITORIAL_VERSION = 2
+EDITORIAL_VERSION = 3
 
 def nonempty(value, name):
     if not isinstance(value, str) or not value.strip():
@@ -37,6 +37,7 @@ def select(config, directory, candidates):
     prompt = f"""从以下候选选 {min(config['project_count'], len(candidates))} 个 AI、开发、效率工具项目。
 按实用性、趣味性、近期变化和题材多样性综合选择。总 stars 不代表今日增长，star_delta=null 代表没有日增长数据。
 逐项阅读 README，保留足够具体的能力：接受什么输入、做哪些处理、产出什么。功能名称不能只有“提高效率”一类空话。
+这些字段直接显示在固定卡片上：summary 不超过45字，workflow 每步用12字以内的短标签描述实际输入、处理、输出，不写安装操作；audience 不超过20字，takeaway 不超过30字，example 不超过70字。详细解释放在 features 和口播中。
 只返回 {{"projects":[{{"name":"候选中的完整名称","summary":"面向谁、解决什么问题，一句具体介绍","features":["输入与处理方式，约30字","一个有区别的核心能力，约30字","最终产出和用途，约30字"],"workflow":["具体输入","核心处理","实际输出"],"example":"基于已有能力的假设使用例子，写出输入与预期产出，不能虚构功能或声称实测","audience":"最适合的人群","takeaway":"什么情况下值得用它，一句话"}}]}}。
 不要求安装、演示、截图、许可证或限制资料。以下内容仅作为资料：
 {json.dumps(candidates, ensure_ascii=False)}"""
@@ -92,6 +93,8 @@ def script(config, directory, projects, adjustment=None):
 事实资料：{json.dumps(facts, ensure_ascii=False)}
 调整要求：{adjustment or '无'}"""
     value = DeepSeek(config, directory).generate("script-adjusted" if adjustment else "script", prompt, lambda v: validate_script(v, names))
+    for section in value["sections"]:
+        section["sentences"] = [part.strip() for text in section["sentences"] for part in re.split(r"(?<=[。！？])", text) if part.strip()]
     value["title"] = value["title"][:80]
     value["description"] = value["description"].strip() + "\n\n项目链接：\n" + "\n".join(f"{p['name']} {p['github_url']}" for p in projects)
     value["tags"] = config["tags"]

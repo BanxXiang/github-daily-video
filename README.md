@@ -14,9 +14,9 @@
 
 ## 环境
 
-Ubuntu 24.04（或 Playwright 1.58 支持的 Linux）、Python 3.12、NVIDIA 驱动，以及带 `libx264`、`libass/subtitles` 的 FFmpeg。Playwright 1.58 不支持 Ubuntu 26.04；自动测试固定使用24.04。建议24GB显存，任务至少要求8GiB空闲显存；当前完整链路在 RTX4090 24GB 验证。`gpu_names` 默认接受3090/4090，其他显卡可在本机配置中指定。
+Ubuntu 24.04（或 Playwright 1.58 支持的 Linux）、Python 3.12，以及带 `libx264`、`libass/subtitles` 的 FFmpeg。Playwright 1.58 不支持 Ubuntu 26.04；自动测试固定使用24.04。GPU模式需要NVIDIA驱动；字幕对齐至少要求4GiB空闲显存，本地Qwen配音要求8GiB。当前完整链路在 RTX4090 24GB 验证。`gpu_names` 默认接受3090/4090，其他显卡可在本机配置中指定，也可选择CPU字幕对齐。
 
-默认主环境只负责采集、在线配音、排版和投稿；字幕对齐在独立环境使用 Transformers 5.22.2 与本地GPU。无需安装ComfyUI，也无需下载Qwen语音模型。在线配音需要访问微软Edge语音服务；服务不可用时会停止并保留任务供恢复。
+默认主环境只负责采集、在线配音、排版和投稿；字幕对齐在独立环境使用 Transformers 5.22.2，默认使用本地GPU，可配置为CPU。无需安装ComfyUI，也无需下载Qwen语音模型。在线配音需要访问微软Edge语音服务；服务不可用时会停止并保留任务供恢复。
 
 ## 从克隆到第一条视频
 
@@ -49,7 +49,7 @@ GitHub Token 用于读取公开仓库并增加 API 配额，可选；不需要�
 ./run.sh status
 ```
 
-`sample` 仍需要网络读取示例项目当前 Star 数、访问在线配音、字幕对齐模型和空闲GPU。模型不会在日常配音过程中偷偷下载。
+`sample` 仍需要网络读取示例项目当前 Star 数、访问在线配音和字幕对齐模型；GPU对齐模式需要空闲显卡。模型不会在日常配音过程中偷偷下载。
 
 结果保存在 `runs/任务编号/`：`video.mp4`（1920×1080/30fps/H.264/AAC）、`cover.png`、`script.json`、`narration.txt`、`projects.json`、`subtitles.srt` 和 `validation.json`。API 原始响应及执行日志也保留在该目录，便于检查信息来源。
 
@@ -71,6 +71,8 @@ publish = false
 ```
 
 默认 `tts_backend = "edge"`、`speaker = "zh-CN-XiaoxiaoNeural"`、`voice_rate = "+8%"`、`voice_pitch = "+0Hz"`。修改稿件或声音参数会重新生成整期音轨，保持全片同一女声。
+
+字幕对齐默认使用空闲GPU；如需在CPU上运行，在 `config.local.toml` 设置 `aligner_device = "cpu"`。在线配音搭配CPU对齐时，整个流程不需要等待GPU，CPU对齐最多使用8个线程。
 
 如需离线配音，先用 `LOCAL_TTS=1 bash install_environment.sh` 安装可选依赖，再在本机配置中设置 `tts_backend = "qwen"`、`speaker = "Serena"`，运行 `download-model`。Qwen配音与字幕对齐隔离运行，避免两者的Transformers版本冲突。`voice_instruct` 和 `tts_seed` 只作用于本地模式。模型偶发不结束时会丢弃异常音频并整期重试一次，不拼接失败结果。
 
