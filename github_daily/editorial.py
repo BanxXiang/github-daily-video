@@ -13,6 +13,16 @@ def post_metadata(config, value, projects, day):
     links = "\n\n".join(f"{p['name']}\n{p['github_url']}" for p in projects)
     return {**value, "title": prefix + title[:80 - len(prefix)], "description": description + "\n\n项目链接：\n" + links}
 
+
+def add_opening(config, value):
+    sentence = config["opening_line"].strip()
+    first = value["sections"][0]
+    if not sentence or first["sentences"][:1] == [sentence]:
+        return value
+    first = {**first, "sentences": [sentence, *first["sentences"]]}
+    return {**value, "sections": [first, *value["sections"][1:]]}
+
+
 def nonempty(value, name):
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{name} 必须是非空文字")
@@ -88,7 +98,7 @@ def script(config, directory, projects, adjustment=None):
     facts = [{key: value for key, value in project.items() if key != "source_readme"} for project in projects]
     prompt = f"""你在写「{config['channel']}」的短视频脚本。只写900至1100个字符的口播，包含英文与标点也计数。资料很多，但不能全讲。
 采用总分总，共{len(projects)+2}段：
-1. 开场：两句话，合计100字，预告全部项目分别做什么。
+1. 开场：两句话，合计100字，直接预告全部项目分别做什么；固定问候语由程序添加，不写自我介绍。
 2. 每个项目正文：严格四句话，合计160至210字。第一句说定位和问题；第二句解释两项具体能力；第三句用“比如你想”说清一个输入→输出的例子；第四句给选择建议。只选最关键的能力，不逐条念资料。句子之间有自然转场和轻微情绪起伏，不用广告腔。
 3. 结尾：两至三句话，合计100至130字，回顾每个项目适合什么任务，结束本期。
 总口播不能超过1200字符。不要长篇背景、复述三遍同一用途。标题和卡片不计入口播字数。

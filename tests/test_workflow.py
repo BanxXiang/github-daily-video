@@ -11,7 +11,7 @@ from urllib.error import HTTPError
 from zoneinfo import ZoneInfo
 
 from github_daily.core import Store, WorkflowError, load_config, lock, save_json
-from github_daily.editorial import post_metadata, script, validate_selection, validate_script
+from github_daily.editorial import add_opening, post_metadata, script, validate_selection, validate_script
 from github_daily.gpu import acquire
 from github_daily.media import card_html, srt, timestamp, wrap_subtitle
 from github_daily.publish import find_submission, publish, update
@@ -98,6 +98,18 @@ class WorkflowTests(unittest.TestCase):
         custom = {"channel": "我的开源发现"}
         result = post_metadata(custom, value, projects, "2026-12-01")
         self.assertEqual(result, post_metadata(custom, result, projects, "2026-12-01"))
+
+    def test_fixed_opening_precedes_overview_and_is_not_duplicated_on_resume(self):
+        sentence = "大家好，我是陪你一起看ai世界的绊象。"
+        overview = {"project": None, "sentences": ["今天看三个项目。", "接下来逐个介绍。"]}
+        project = {"project": "a/b", "sentences": ["项目正文。"]}
+        value = {"title": "日报", "sections": [overview, project]}
+        config = {"opening_line": sentence}
+        result = add_opening(config, value)
+        self.assertEqual(result["sections"][0]["sentences"], [sentence, *overview["sentences"]])
+        self.assertEqual(result["sections"][1], project)
+        self.assertEqual(result, add_opening(config, result))
+        self.assertEqual(len(value["sections"][0]["sentences"]), 2)
 
     def test_http_retry_respects_retry_after(self):
         headers = Message()
