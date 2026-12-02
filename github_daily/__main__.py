@@ -72,7 +72,7 @@ def produce(config, store, run, should_publish):
     script_value = stage(config, store, run, "script", script_inputs, lambda: script(config, directory, projects))
     script_value = post_metadata(config, add_opening(config, script_value), projects, run["date"])
     save_json(directory / "script.json", script_value)
-    audio_settings = {"mode": "continuous", "captions": 2, **{k: config[k] for k in ("tts_backend", "speaker", "voice_rate", "voice_pitch", "voice_instruct", "tts_model", "tts_seed", "aligner_model")}}
+    audio_settings = {"mode": "continuous", "captions": 2, **{k: config[k] for k in ("tts_backend", "speaker", "voice_rate", "voice_pitch", "voice_instruct", "tts_model", "tts_seed", "tts_speed", "aligner_model")}}
     audio = stage(config, store, run, "audio", {"script": script_value, **audio_settings}, lambda: synthesize(config, directory))
     duration = audio[-1]["end"]
     if len(projects) == 3 and not 120 <= duration <= 240:
@@ -179,7 +179,7 @@ def sample(config, store, full=False):
     script_value = post_metadata(config, add_opening(config, script_value), projects, run["date"])
     save_json(directory / "projects.json", projects)
     save_json(directory / "script.json", script_value)
-    stage(config, store, run, "audio", {"mode": "continuous", "script": script_value, **{k: config[k] for k in ("speaker", "voice_instruct", "tts_model", "tts_seed", "aligner_model")}}, lambda: synthesize(config, directory))
+    stage(config, store, run, "audio", {"mode": "continuous", "script": script_value, **{k: config[k] for k in ("tts_backend", "speaker", "voice_rate", "voice_pitch", "voice_instruct", "tts_model", "tts_seed", "tts_speed", "aligner_model")}}, lambda: synthesize(config, directory))
     result = render(config, run, directory, script_value, projects)
     (directory / "narration.txt").write_text("\n\n".join("".join(s["sentences"]) for s in script_value["sections"]))
     (directory / "description.txt").write_text(script_value["description"])

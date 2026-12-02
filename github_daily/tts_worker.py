@@ -7,8 +7,9 @@ import soundfile as sf
 import torch
 from qwen_tts import Qwen3TTSModel
 
-from .core import WorkflowError, digest, load_config, local_path, save_json
+from .core import WorkflowError, digest, executable, load_config, local_path, save_json
 from .editorial import segments, spoken_text
+from .media import run_command
 
 
 def main():
@@ -40,10 +41,19 @@ def main():
         temporary = wav.with_suffix(".tmp.wav")
         sf.write(temporary, waveforms[0], sample_rate)
         temporary.replace(wav)
+    if config["tts_speed"] != 1:
+        original = wav
+        fingerprint = digest({"source": fingerprint, "tts_speed": config["tts_speed"]})
+        wav = audio_dir / f"{fingerprint}.wav"
+        if not wav.exists():
+            temporary = wav.with_suffix(".tmp.wav")
+            run_command([executable(config, config["ffmpeg"]), "-v", "error", "-y", "-i", original, "-af", f"atempo={config['tts_speed']}", "-c:a", "pcm_s16le", temporary])
+            temporary.replace(wav)
     info = sf.info(wav)
     if info.duration <= 0:
         raise RuntimeError("整期配音为空")
-    save_json(directory / "speech.json", {"file": str(wav), "fingerprint": fingerprint, "duration": info.duration, "sample_rate": info.samplerate, "segments": lines, "engine": "qwen", **identity})
+    save_json(directory / "speech.json", {"file": str(wav), "fingerprint": fingerprint, "duration": info.duration, "sample_rate": info.samplerate, "segments": lines, "engine": "qwen", "tts_speed": config["tts_speed"], **identity})
+    print(f"本地{config['speaker']}配音，速度{config['tts_speed']}倍，{info.duration:.2f}秒", flush=True)
 
 
 if __name__ == "__main__":
