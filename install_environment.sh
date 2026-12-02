@@ -13,11 +13,8 @@ ffmpeg -hide_banner -filters 2>/dev/null | awk '/ subtitles / {found=1} END {exi
 "$PYTHON" -m venv .venv
 .venv/bin/python -m pip install --upgrade pip
 TORCH_INDEX_URL="${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cu130}"
+.venv/bin/python -m pip install --index-url "$TORCH_INDEX_URL" torch==2.9.1 torchaudio==2.9.1
 .venv/bin/python -m pip install -e .
-if [ "${LOCAL_TTS:-0}" = "1" ]; then
-    .venv/bin/python -m pip install --index-url "$TORCH_INDEX_URL" torch==2.9.1 torchaudio==2.9.1
-    .venv/bin/python -m pip install -e ".[local]"
-fi
 PLAYWRIGHT_BROWSERS_PATH="$ROOT/.cache/ms-playwright" .venv/bin/python -m playwright install chromium
 "$PYTHON" -m venv .aligner-venv
 .aligner-venv/bin/python -m pip install --index-url "$TORCH_INDEX_URL" torch==2.9.1
@@ -32,4 +29,4 @@ if [ ! -f .secrets.env ]; then
 fi
 chmod 600 .secrets.env
 .venv/bin/python -m pip check
-printf '%s\n' '环境就绪。填写 .secrets.env，再运行 ./run.sh download-model 和 ./run.sh doctor。默认不会投稿。'
+printf '%s\n' '本地配音环境就绪。填写 .secrets.env，再运行 ./run.sh download-model 下载配音和对齐模型，然后执行 ./run.sh doctor。默认不会投稿。'

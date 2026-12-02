@@ -12,6 +12,7 @@ runs/
 assets/*
 !assets/README.md
 !assets/preview.png
+!assets/serena-demo.mp3
 *.egg-info/
 __pycache__/
 *.py[cod]

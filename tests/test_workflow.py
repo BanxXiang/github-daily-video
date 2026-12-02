@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 import unittest
 from argparse import Namespace
+from contextlib import nullcontext
 from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError
 from zoneinfo import ZoneInfo
@@ -269,6 +270,16 @@ class WorkflowTests(unittest.TestCase):
         gpu.assert_not_called()
         self.assertEqual(worker.call_count, 2)
         self.assertEqual(result[0]["file"], "continuous.wav")
+
+    def test_local_voice_failure_never_falls_back_to_online_service(self):
+        config = {"root": self.root, "tts_backend": "qwen", "aligner_device": "cpu", "aligner_python": "python"}
+        with patch("github_daily.__main__.model_ready", return_value=True), patch("github_daily.__main__.aligner_ready", return_value=True), patch("github_daily.__main__.acquire", return_value=nullcontext({})), patch("github_daily.__main__.subprocess.run") as worker:
+            worker.return_value.returncode = 1
+            with self.assertRaises(WorkflowError) as error:
+                synthesize(config, self.root)
+        self.assertEqual(error.exception.state, "tts_failed")
+        self.assertEqual(worker.call_count, 1)
+        self.assertIn("github_daily.tts_worker", worker.call_args.args[0])
 
     def test_second_process_cannot_take_same_pipeline_lock(self):
         path = self.root / "data/pipeline.lock"

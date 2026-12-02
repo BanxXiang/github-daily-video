@@ -127,13 +127,14 @@ def doctor(config):
         checks["gpu_error"] = str(exc)
     with sync_playwright() as playwright:
         checks["chromium"] = Path(playwright.chromium.executable_path).exists()
-    for package in ("qwen-tts", "torch", "transformers", "playwright"):
+    for package in ("qwen-tts", "edge-tts", "torch", "transformers", "playwright"):
         try:
             checks[package] = importlib.metadata.version(package)
         except importlib.metadata.PackageNotFoundError:
             checks[package] = None
     print(json.dumps(checks, ensure_ascii=False, indent=2))
     required = ["deepseek_key", "ffmpeg", "ffprobe", "h264_encoder", "ffmpeg_filters", "font", "tts_model", "aligner_model", "aligner_python", "chromium"]
+    required.append("qwen-tts" if config["tts_backend"] == "qwen" else "edge-tts")
     if config["tts_backend"] == "qwen" or config["aligner_device"] != "cpu":
         required.append("gpus")
     return 0 if all(checks.get(k) for k in required) else 2

@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from github_daily.core import executable, load_config
-from github_daily.weights import ALIGNER_REPO, download
+from github_daily.weights import ALIGNER_REPO, REPO, download
 
 
 class ConfigTests(unittest.TestCase):
@@ -26,3 +26,12 @@ class ConfigTests(unittest.TestCase):
             with patch("github_daily.weights.download_checkpoint") as checkpoint:
                 download(config)
             checkpoint.assert_called_once_with(ALIGNER_REPO, root / "models/aligner")
+
+    def test_local_voice_downloads_speech_and_alignment_weights(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = {"root": root, "tts_backend": "qwen", "tts_model": "models/speech", "aligner_model": "models/aligner"}
+            with patch("github_daily.weights.download_checkpoint") as checkpoint:
+                download(config)
+            self.assertEqual(checkpoint.call_args_list[0].args, (REPO, root / "models/speech"))
+            self.assertEqual(checkpoint.call_args_list[1].args, (ALIGNER_REPO, root / "models/aligner"))

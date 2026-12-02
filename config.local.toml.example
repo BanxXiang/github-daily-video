@@ -9,7 +9,8 @@ music_db = -9
 # ffprobe = "/usr/bin/ffprobe"
 # font = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
 
-# tts_backend = "edge"
-# speaker = "zh-CN-XiaoxiaoNeural"
-# voice_rate = "+8%"
-# voice_pitch = "+0Hz"
+# tts_backend = "qwen"
+# speaker = "Serena"
+# voice_instruct = "自然轻快地讲解科技资讯，语速略快，吐字清晰，重点适度强调，语调有起伏，情绪克制。"
+# tts_seed = 1702
+# aligner_device = "cpu"

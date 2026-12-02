@@ -16,9 +16,9 @@ def main():
     directory = Path(sys.argv[1]).resolve()
     script_value = json.loads((directory / "script.json").read_text())
     lines = segments(script_value)
-    options = {"temperature": 0.6, "top_p": 0.9, "top_k": 20, "subtalker_temperature": 0.6, "subtalker_top_p": 0.9, "subtalker_top_k": 20, "max_new_tokens": 3600}
+    options = {"temperature": 0.9, "top_p": 1.0, "top_k": 50, "subtalker_temperature": 0.9, "subtalker_top_p": 1.0, "subtalker_top_k": 50, "repetition_penalty": 1.05, "max_new_tokens": 3600}
     identity = {key: config[key] for key in ("speaker", "voice_instruct", "tts_model", "tts_seed")}
-    fingerprint = digest({"mode": "continuous", "attempts": 2, "lines": lines, **identity, **options})
+    fingerprint = digest({"engine": "qwen", "mode": "continuous", "attempts": 2, "lines": lines, **identity, **options})
     audio_dir = directory / "audio"
     audio_dir.mkdir(exist_ok=True)
     wav = audio_dir / f"{fingerprint}.wav"
@@ -29,7 +29,8 @@ def main():
         samples_per_code = model.model.speech_tokenizer.get_decode_upsample_rate()
         for attempt in range(2):
             torch.manual_seed(config["tts_seed"] + attempt)
-            waveforms, sample_rate = model.generate_custom_voice(text="\n".join(spoken_text(line["text"]) for line in lines), language="Chinese", speaker=config["speaker"], instruct=config["voice_instruct"], **options)
+            text = "\n\n".join("".join(spoken_text(sentence) for sentence in section["sentences"]) for section in script_value["sections"])
+            waveforms, sample_rate = model.generate_custom_voice(text=text, language="Chinese", speaker=config["speaker"], instruct=config["voice_instruct"], non_streaming_mode=True, **options)
             if len(waveforms[0]) < (options["max_new_tokens"] - 2) * samples_per_code:
                 print(f"配音自然结束，seed={config['tts_seed'] + attempt}", flush=True)
                 break
@@ -42,7 +43,7 @@ def main():
     info = sf.info(wav)
     if info.duration <= 0:
         raise RuntimeError("整期配音为空")
-    save_json(directory / "speech.json", {"file": str(wav), "fingerprint": fingerprint, "duration": info.duration, "sample_rate": info.samplerate, "segments": lines})
+    save_json(directory / "speech.json", {"file": str(wav), "fingerprint": fingerprint, "duration": info.duration, "sample_rate": info.samplerate, "segments": lines, "engine": "qwen", **identity})
 
 
 if __name__ == "__main__":
