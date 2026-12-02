@@ -13,5 +13,5 @@ music_db = -9
 # speaker = "Serena"
 # voice_instruct = "自然轻快地讲解科技资讯，语速略快，吐字清晰，重点适度强调，语调有起伏，情绪克制。"
 # tts_seed = 1702
-# tts_speed = 1.06
+# tts_speed = 1.10
 # aligner_device = "cpu"
