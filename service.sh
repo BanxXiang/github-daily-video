@@ -12,7 +12,7 @@ running() {
 
 start_service() {
     if running; then return; fi
-    screen -U -L -Logfile "$ROOT/data/scheduler.log" -dmS "$SESSION" "$ROOT/run.sh" watch
+    screen -U -L -Logfile "$ROOT/data/scheduler.log" -dmS "$SESSION" /usr/bin/env -i HOME="$HOME" USER="$(id -un)" PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 PYTHONUNBUFFERED=1 "$ROOT/run.sh" watch
     sleep 0.5
     screen -S "$SESSION" -X logfile flush 1
     echo "已启动 screen 会话：$SESSION"
