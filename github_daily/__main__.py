@@ -18,6 +18,7 @@ from .editorial import EDITORIAL_VERSION, add_opening, post_metadata, script, se
 from .gpu import acquire, devices
 from .media import STYLE_VERSION, check, render
 from .publish import login, publish, update
+from .scheduler import next_action, watch
 from .sources import collect
 from .weights import download as download_model
 
@@ -143,18 +144,18 @@ def schedule(config, install):
     if not cron:
         raise WorkflowError("没有找到 crontab")
     root = config["root"]
-    # Tick hourly; the Python entrypoint applies Asia/Shanghai instead of depending on cron's timezone support.
-    line = f"0 * * * * {shlex.quote(str(root / 'run.sh'))} tick >> {shlex.quote(str(root / 'data/scheduler.log'))} 2>&1 # github-daily-video"
+    ensure = f"{shlex.quote(str(root / 'service.sh'))} ensure >> {shlex.quote(str(root / 'data/supervisor.log'))} 2>&1 # github-daily-video"
+    entries = [f"@reboot {ensure}", f"*/5 * * * * {ensure}"]
     if not install:
-        print(line)
+        print("\n".join(entries))
         return
     result = subprocess.run([cron, "-l"], text=True, capture_output=True)
     if result.returncode not in (0, 1):
         raise WorkflowError("无法读取现有 crontab")
     lines = [v for v in result.stdout.splitlines() if not v.endswith("# github-daily-video")]
-    lines.append(line)
+    lines.extend(entries)
     subprocess.run([cron, "-"], input="\n".join(lines) + "\n", text=True, check=True)
-    print("已安装定时任务：北京时间每天 19:00 启动；每小时检查待恢复任务和审核状态。")
+    print(f"已安装 screen 开机启动与每5分钟保活；项目每天 {config['daily_time']}（{config['timezone']}）开始制作。执行 service.sh start 可立即启动常驻调度。")
 
 
 def sample(config, store, full=False):
@@ -192,6 +193,7 @@ def parser():
     commands.add_parser("doctor")
     commands.add_parser("download-model")
     commands.add_parser("tick")
+    commands.add_parser("watch")
     commands.add_parser("status")
     sample_parser = commands.add_parser("sample")
     sample_parser.add_argument("--full", action="store_true")
@@ -266,18 +268,17 @@ def execute(config, store, args):
             store.update(args.run_id, "ready", "render")
     elif args.command == "tick":
         current = now(config)
-        if current.hour == 19:
-            args.command, args.date, args.version, args.no_publish = "run", None, "v1", False
+        action = next_action(config, store, current)
+        if action:
+            args.command, args.run_id = action
+            if args.command == "run":
+                args.date, args.version, args.no_publish = None, "v1", False
+            elif args.command == "resume":
+                args.no_publish = not config["publish"]
+            print(f"[{current.isoformat()}] 调度：{args.command} {args.run_id or current.date().isoformat()}", flush=True)
             execute(config, store, args)
         else:
-            rows = store.db.execute("SELECT * FROM runs WHERE id LIKE 'daily-%' AND state IN ('waiting_gpu','rate_limited','running','pending','submitted','reviewing') ORDER BY date DESC LIMIT 1").fetchall()
-            for row in rows:
-                run = dict(row)
-                if run["state"] in ("submitted", "reviewing"):
-                    args.command, args.run_id = "review", run["id"]
-                    execute(config, store, args)
-                elif run["date"] == current.date().isoformat():
-                    produce(config, store, run, bool(run["publish_requested"]))
+            print(f"[{current.isoformat()}] 调度正常，暂无待执行任务；每日开始时间 {config['daily_time']}（{config['timezone']}）。", flush=True)
 
 
 def main():
@@ -294,6 +295,8 @@ def main():
             download_model(config)
         elif args.command == "schedule":
             schedule(config, args.install)
+        elif args.command == "watch":
+            watch(config, store)
         elif args.command == "status":
             rows = store.db.execute("SELECT id,state,stage,error,submission,updated FROM runs ORDER BY id DESC LIMIT 10").fetchall()
             print(json.dumps([dict(row) for row in rows], ensure_ascii=False, indent=2))

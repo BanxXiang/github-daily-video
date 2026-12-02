@@ -111,11 +111,21 @@ B站正式合集需要账号开通相应创作权益。未达到页面要求的L
 
 ```bash
 ./run.sh schedule              # 预览cron行
-./run.sh schedule --install    # 安装当前用户cron，保留其他任务
+./run.sh schedule --install    # 安装screen开机启动、每5分钟保活，保留其他任务
+./service.sh start             # 立即启动常驻调度
+./service.sh status            # 查看screen会话、心跳和最近任务
+./service.sh logs              # 最近执行日志
+./service.sh attach            # 进入screen；Ctrl+A再按D退出查看
 ./run.sh resume daily-YYYY-MM-DD-v1
 ```
 
-cron每小时调用`tick`，应用程序用`Asia/Shanghai`判断19点；其他时间恢复当天等待GPU、限流或中断的任务，并查询稿件审核状态。主机需开机并运行cron；日志为 `data/scheduler.log`。错过的旧日报不自动补发。
+需要 `screen`（Ubuntu可用 `sudo apt install screen`）。项目在 `github-ai-daily` screen会话内常驻运行，每分钟检查任务，每30秒更新 `data/scheduler-status.json` 心跳；与Codex、其他Agent和SSH连接无关。cron仅负责开机恢复和检查进程是否退出。`./service.sh stop` 会停止进程并停用自动保活，直到再次执行 `start`。
+
+修改配置或密钥后，依次执行 `./service.sh stop` 和 `./service.sh start` 重启服务。
+
+默认北京时间19:00**开始制作**，完成后投稿；实际公开时间取决于制作和B站审核。可在本机配置设置 `daily_time = "19:00"`。错过触发或任务锁被占用时，会在当天后续检查中补跑；已发布不会重复投稿。网络、配音、对齐等临时失败间隔10分钟重试，审核间隔5分钟查询。登录、验证码、配置错误和页面变化会记录状态等待处理；无法确认是否已提交时只查稿件，不重新提交。旧日期的失败日报不自动补发。
+
+执行日志为 `data/scheduler.log`，保活日志为 `data/supervisor.log`。主机需要开机；screen不能让关机中的机器执行任务。
 
 `run`采集当天资料；`resume`保留原选题窗口和发布意图。同日重复运行复用任务，要做另一版可用 `run --version v2 --no-publish`。最近14天已介绍的项目默认去重，一天范围不足时扩大至一周。
 
