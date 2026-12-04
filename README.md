@@ -1,4 +1,4 @@
-# AI 日报 · 本地模型配音工作流
+# GitHub 日报 · 开源项目视频工作流
 
 从 GitHub 项目发现到 B站投稿的自动日报工作流：**DeepSeek 搜索、选题与写稿 → 本地 Qwen3-TTS 女声配音 → 本地 Qwen3-ForcedAligner 字幕对齐 → 本地 4K 视频制作 → 自动投稿与审核查询**。
 
@@ -7,6 +7,8 @@
 ![4K 画面预览](assets/preview.png)
 
 [试听本地 Serena 女声](assets/serena-demo.mp3) · 试听取自本地模型生成的完整音轨，不是在线语音。
+
+另一个栏目「AI 日报」专门播报模型、产品、研究和行业新闻：[ai-daily-video](https://github.com/BanxXiang/ai-daily-video)。两个项目独立运行。
 
 ## 用到了哪些 AI
 
@@ -96,7 +98,7 @@ cp config.local.toml.example config.local.toml
 本机覆盖写入 `config.local.toml`，例如：
 
 ```toml
-channel = "AI 日报"
+channel = "GitHub 日报"
 opening_line = "大家好，我是陪你一起看ai世界的绊象。"
 tts_backend = "qwen"
 speaker = "Serena"
@@ -113,7 +115,7 @@ daily_time = "19:00"
 
 `speaker` 选择预设音色，`voice_instruct` 控制本地配音表达，`tts_seed` 固定随机种子。`tts_speed` 默认1.25，由本地FFmpeg在整期音轨上保持音高加速，然后再对齐字幕。调整速度会复用原始模型音轨，不重新抽取声音。改动口播或模型声音参数后会重新生成对应音轨。
 
-固定开场由程序插入，恢复任务时不会重复添加；标题格式为 `2026-12-02｜AI 日报：视频标题`。简介中项目名和完整 `https://` 地址分行显示，B站未渲染为超链接时可复制打开。Star 数注明采集日期，没有历史快照时不会编造日增长。
+固定开场由程序插入，恢复任务时不会重复添加；标题格式为 `2026-12-02｜GitHub 日报：视频标题`。简介中项目名和完整 `https://` 地址分行显示，B站未渲染为超链接时可复制打开。Star 数注明采集日期，没有历史快照时不会编造日增长。
 
 ## B站投稿
 

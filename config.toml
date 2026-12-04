@@ -1,6 +1,6 @@
 timezone = "Asia/Shanghai"
 daily_time = "19:00"
-channel = "AI 日报"
+channel = "GitHub 日报"
 opening_line = "大家好，我是陪你一起看ai世界的绊象。"
 deepseek_model = "deepseek-flash"
 deepseek_url = "https://api.deepseek.com"

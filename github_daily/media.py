@@ -12,7 +12,7 @@ from .core import WorkflowError, digest, executable, local_path, save_json
 from .music import compose
 
 FPS = 30
-STYLE_VERSION = 8
+STYLE_VERSION = 9
 WIDTH, HEIGHT = 3840, 2160
 H264 = ("-c:v", "libopenh264", "-b:v", "12M", "-maxrate", "20M", "-bufsize", "24M")
 
@@ -103,7 +103,7 @@ def card_html(config, day, heading, points, project=None, footer="", cover=False
         if mode == "recap":
             title = "今天怎么选？看你的任务。"
         if cover:
-            title = "AI 日报 · 今天值得关注。"
+            title = "GitHub 日报 · 今天值得关注。"
         tiles = []
         for i, p in enumerate(entries):
             description = points[i] if i < len(points) else p["summary"]
@@ -128,7 +128,7 @@ def card_html(config, day, heading, points, project=None, footer="", cover=False
     .overview{{position:absolute;left:76px;right:76px;top:162px}}.overview-kicker{{font-size:14px;letter-spacing:4px;color:#6f7e64}}.overview h1{{font-size:72px;line-height:1.2;margin:15px 0}}.overview-sub{{font-size:26px;line-height:1.4;color:#7a8372;margin:0 0 24px;max-width:1650px}}.tiles{{display:grid;grid-template-columns:repeat({max(1,len(tiles) if not project else 3)},1fr);gap:25px}}.tile{{height:440px;background:#fffef9;border:1px solid #dee3d6;border-top:5px solid var(--tile,#f46b45);padding:23px 28px;position:relative;box-shadow:0 16px 30px #4b582009;border-radius:3px}}.tile-top{{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}}.tile-no{{font-size:43px;font-weight:700;letter-spacing:-2px;color:var(--tile)}}.tile-star{{font-size:17px;color:#757e6d}}.tile h2{{font-size:38px;line-height:1.2;overflow-wrap:anywhere;margin:11px 0 12px;height:92px;display:flex;align-items:center}}.tile p{{font-size:30px;line-height:1.45;color:#626f56;margin:0}}.tile-bottom{{position:absolute;bottom:23px;left:28px;right:28px;display:flex;align-items:center;gap:20px;font-size:18px;color:#818c75;border-top:1px solid #dce4d4;padding-top:17px}}.tile-bottom b{{margin-left:auto;color:var(--tile);font-size:25px}}
     .caption-band{{position:absolute;left:76px;right:76px;top:850px;height:166px;border-radius:5px;background:#202820;box-shadow:0 10px 24px #222c2210}}.subtitle-mark{{position:absolute;left:25px;top:15px;color:#84977a;font-size:10px;letter-spacing:2px}}.cover-line{{font-size:40px;padding:52px 40px;color:#e9efdf;display:flex;justify-content:space-between;align-items:center}}.cover-line span{{font-size:20px;color:#9aaa8c}}
     footer{{position:absolute;left:76px;right:76px;bottom:20px;display:flex;align-items:center;gap:26px;font-size:12px;color:#7d8972}}.label{{color:var(--accent);font-size:12px;margin-right:auto}}.nav{{display:flex;gap:9px;align-items:center}}.nav b{{font-size:10px;color:#9ba790}}.nav.current{{color:var(--accent)}}
-    </style><header><div class='brand-icon'>/↗</div><div class='brand'>{esc(config['channel'])}<small>GOOD TOOLS. CLEAR IDEAS.</small></div><span class='edition'>AI DAILY / 每日精选</span><span class='date'>{esc(day)}</span></header>{content}<div class='caption-band'>{caption}</div><footer><span class='label'>{label}</span>{nav}</footer></html>"""
+    </style><header><div class='brand-icon'>/↗</div><div class='brand'>{esc(config['channel'])}<small>GOOD TOOLS. CLEAR IDEAS.</small></div><span class='edition'>GITHUB DAILY / 每日精选</span><span class='date'>{esc(day)}</span></header>{content}<div class='caption-band'>{caption}</div><footer><span class='label'>{label}</span>{nav}</footer></html>"""
 
 def render_cards(config, run, directory, script_value, projects):
     card_dir = directory / "cards"
