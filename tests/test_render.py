@@ -13,7 +13,7 @@ from github_daily.media import render
 
 
 class RenderTests(unittest.TestCase):
-    def test_real_1440p_render_with_music_and_continuous_audio(self):
+    def test_real_4k_render_with_music_and_continuous_audio(self):
         config = load_config()
         for key in ("ffmpeg", "ffprobe"):
             config[key] = shutil.which(executable(config, config[key])) or executable(config, config[key])
@@ -36,8 +36,11 @@ class RenderTests(unittest.TestCase):
             manifest = [{"section": i, "file": str(wav), "duration": 0.5, "sample_rate": 24000, "text": s["sentences"][0], "start": i * 0.5, "end": (i + 1) * 0.5, "speech_start": i * 0.5 + 0.05, "speech_end": (i + 1) * 0.5 - 0.05} for i, s in enumerate(sections)]
             save_json(directory / "audio.json", manifest)
             result = render(config, {"date": "2026-11-30"}, directory, {"sections": sections}, projects)
-            self.assertEqual(result["width"], 2560)
-            self.assertEqual(result["height"], 1440)
+            self.assertEqual(result["width"], 3840)
+            self.assertEqual(result["height"], 2160)
+            for image in [directory / "cards/0-0.png", directory / "cover.png"]:
+                width, height = struct.unpack(">II", image.read_bytes()[16:24])
+                self.assertEqual((width, height), (3840, 2160), "卡片与封面必须原生绘制为4K")
             self.assertLess(result["audio_video_delta"], 0.1)
             self.assertAlmostEqual(result["duration"], 1.0, delta=0.1)
             self.assertTrue((directory / "cover.png").exists())

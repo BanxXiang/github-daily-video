@@ -15,7 +15,7 @@ from github_daily.core import Store, WorkflowError, load_config, lock, save_json
 from github_daily.editorial import add_opening, post_metadata, script, validate_selection, validate_script
 from github_daily.gpu import acquire
 from github_daily.media import card_html, srt, timestamp, wrap_subtitle
-from github_daily.publish import find_submission, publish, update
+from github_daily.publish import find_submission, playback_quality, publish, update
 from github_daily.sources import canonical_repo, repos_in, request_json
 from github_daily.__main__ import execute, stage, synthesize
 
@@ -194,6 +194,25 @@ class WorkflowTests(unittest.TestCase):
         result = find_submission(page, "测试日报")
         self.assertEqual(result["status"], "published")
         self.assertEqual(result["bvid"], "BV1931vzDE5s")
+
+    def test_source_resolution_is_not_evidence_of_a_4k_playback_option(self):
+        request = MagicMock()
+        source = {"code": 0, "data": {"cid": 123, "dimension": {"width": 3840, "height": 2160}}}
+        request.get.return_value.json.side_effect = [source, {"code": 0, "data": {"accept_quality": [80, 64], "accept_description": ["1080P", "720P"]}}]
+        result = playback_quality(request, "BVTest123")
+        self.assertEqual(result["source_dimensions"]["height"], 2160)
+        self.assertFalse(result["has_4k"])
+
+    def test_4k_option_is_reported_even_if_current_account_only_receives_1080p(self):
+        request = MagicMock()
+        request.get.return_value.json.side_effect = [
+            {"code": 0, "data": {"cid": 123, "dimension": {"width": 3840, "height": 2160}}},
+            {"code": 0, "data": {"quality": 80, "accept_quality": [120, 80], "accept_description": ["4K", "1080P"], "dash": {"video": [{"id": 80, "width": 1920, "height": 1080, "baseUrl": "private-cdn-url"}]}}},
+        ]
+        result = playback_quality(request, "BVTest123")
+        self.assertTrue(result["has_4k"])
+        self.assertEqual(result["streams"][0]["height"], 1080)
+        self.assertNotIn("private-cdn-url", json.dumps(result))
 
     def test_uncertain_submission_never_clicks_submit_again(self):
         run = self.store.create("2026-11-30", self.cutoff)

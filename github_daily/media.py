@@ -12,8 +12,8 @@ from .core import WorkflowError, digest, executable, local_path, save_json
 from .music import compose
 
 FPS = 30
-STYLE_VERSION = 7
-WIDTH, HEIGHT = 2560, 1440
+STYLE_VERSION = 8
+WIDTH, HEIGHT = 3840, 2160
 H264 = ("-c:v", "libopenh264", "-b:v", "12M", "-maxrate", "20M", "-bufsize", "24M")
 
 
@@ -237,7 +237,7 @@ def check(config, directory):
         raise WorkflowError("成片缺少视频或音轨")
     video, audio = videos[0], audios[0]
     if (video["width"], video["height"], video["pix_fmt"], video["codec_name"]) != (WIDTH, HEIGHT, "yuv420p", "h264"):
-        raise WorkflowError("成片画面格式不符合 2560×1440 H.264 约定")
+        raise WorkflowError("成片画面格式不符合 3840×2160 H.264 约定")
     if video["r_frame_rate"] != "30/1" or audio["codec_name"] != "aac" or audio["sample_rate"] != "48000":
         raise WorkflowError("成片帧率或音频格式不正确")
     if abs(float(video["duration"]) - float(audio["duration"])) > 0.25:

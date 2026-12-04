@@ -260,6 +260,18 @@ def find_submission(page, title):
     return {"status": "submission_unknown", "title_found": True}
 
 
+def playback_quality(request, bvid):
+    value = request.get("https://api.bilibili.com/x/web-interface/view", params={"bvid": bvid}, timeout=30000).json()
+    if value.get("code") != 0:
+        raise WorkflowError(f"B站稿件信息查询返回代码 {value.get('code')}")
+    video = value["data"]
+    value = request.get("https://api.bilibili.com/x/player/playurl", params={"bvid": bvid, "cid": video["cid"], "qn": 120, "fnval": 4048, "fourk": 1}, headers={"Referer": f"https://www.bilibili.com/video/{bvid}"}, timeout=30000).json()
+    if value.get("code") != 0:
+        raise WorkflowError(f"B站播放清晰度查询返回代码 {value.get('code')}")
+    data = value["data"]
+    return {"bvid": bvid, "cid": video["cid"], "source_dimensions": video["dimension"], "available_qualities": data.get("accept_description", []), "has_4k": 120 in data.get("accept_quality", []), "streams": [{key: stream.get(key) for key in ("id", "width", "height", "codecs")} for stream in (data.get("dash") or {}).get("video", [])]}
+
+
 def update(config, store, run_id, directory):
     run = store.get(run_id)
     existing = json.loads(run["submission"]) if run["submission"] else {}
@@ -315,6 +327,12 @@ def publish(config, store, run_id, directory, status_only=False):
             if sent or existing or status_only:
                 found = find_submission(page, script_value["title"])
                 if found and (found.get("bvid") or found.get("aid")):
+                    if found.get("bvid") and found["status"] == "published":
+                        try:
+                            found["playback"] = playback_quality(context.request, found["bvid"])
+                        except (BrowserError, ValueError, WorkflowError) as exc:
+                            found["playback"] = {"error": f"清晰度查询失败（{type(exc).__name__}），可稍后 review 重查"}
+                        save_json(directory / "playback.json", found["playback"])
                     store.submission(run_id, found)
                     return found
                 if status_only and existing:
